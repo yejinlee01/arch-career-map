@@ -1019,7 +1019,7 @@ body.dense-list .job .status-col { gap: 6px; }
   /* iOS 큰 제목처럼 탭 이름을 왼쪽 위에 고정 (세부 분류를 눌러도 바뀌지 않음) */
   body.has-tabbar .tab-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 14px 2px 4px; }
   body.has-tabbar .tab-title { display: block; margin: 0; font: 700 2rem/1.15 var(--font-display); letter-spacing: -.03em; color: var(--ink); }
-  .tab-profile { display: inline-flex; align-items: center; gap: 6px; min-height: 40px; padding: 6px 14px 6px 10px; border-radius: 999px; border: 1px solid var(--line); background: var(--paper); color: var(--ink); font-size: .84rem; font-weight: 600; box-shadow: none; }
+  .tab-profile { display: inline-flex; align-items: center; gap: 6px; min-height: 40px; padding: 7px 15px 7px 11px; font-size: .84rem; font-weight: 600; }
   .tab-profile svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; }
   .tab-profile[hidden] { display: none; }
   body.has-tabbar .hero { padding-top: 8px; }
@@ -1085,7 +1085,14 @@ body.dense-list .job .status-col { gap: 6px; }
 .seg-track .category { justify-content: center; border: 0; background: transparent; color: var(--ink); font-weight: 500; padding: 7px 20px; min-height: 36px; border-radius: 980px; box-shadow: none; }
 .seg-track .category:hover { border: 0; background: rgba(0,0,0,.04); }
 .seg-track .category[aria-current="page"] { background: var(--seg-on); color: var(--ink); font-weight: 600; box-shadow: 0 3px 8px rgba(0,0,0,.12), 0 3px 1px rgba(0,0,0,.04); }
-.my-profile-link { border-radius: 980px; padding: 8px 16px; font-size: .8rem; font-weight: 600; }
+.my-profile-link { border-radius: 980px; padding: 8px 16px 8px 12px; font-size: .8rem; font-weight: 600; gap: 6px; }
+.person-icon, .tab-profile svg { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; flex: none; }
+/* 미끄러지는 흰 알약 (분할 버튼 공통) */
+:is(#calendar-filters, .my-subnav, .seg-track, #views) { position: relative; }
+:is(#calendar-filters, .my-subnav, .seg-track, #views) > button { position: relative; z-index: 1; }
+.seg-thumb { position: absolute; left: 0; top: 0; z-index: 0; border-radius: 980px; background: var(--seg-on); box-shadow: 0 3px 8px rgba(0,0,0,.12), 0 3px 1px rgba(0,0,0,.04); pointer-events: none; transition: transform .38s cubic-bezier(.32,.72,0,1), width .38s cubic-bezier(.32,.72,0,1), height .38s cubic-bezier(.32,.72,0,1); }
+.has-thumb > :is([aria-current="page"], [aria-pressed="true"]) { background: transparent !important; box-shadow: none !important; }
+.has-thumb > button { transition: color .2s ease, font-weight .2s ease; }
 /* 앱 > 해외 진출 > 대학원 카드: '내 포트폴리오로 확인'은 빼고 나머지 버튼을 한 줄로 */
 @media (max-width: 780px) {
   #grad-list .grad-portfolio-check { display: none; }
@@ -1112,7 +1119,7 @@ button, .job, .category, .my-chip, .calendar-day, .tag { transition: transform .
 ::view-transition-old(root) { animation: vt-out .2s ease both; }
 ::view-transition-new(root) { animation: vt-in .38s var(--ease-ios) both; }
 @keyframes vt-out { to { opacity: 0; } }
-@keyframes vt-in { from { opacity: 0; transform: translateY(10px); } }
+@keyframes vt-in { from { opacity: 0; } }
 
 </style>
 </head>
@@ -2563,6 +2570,7 @@ function renderCategories(){
     const track=element('div','','seg-track');
     for(const node of nodes){node.querySelector('.category-count')?.remove();track.append(node);}
     const profile=button('','outline my-profile-link',()=>$('profile-open').click());
+    profile.insertAdjacentHTML('afterbegin','<svg viewBox="0 0 24 24" aria-hidden="true" class="person-icon"><circle cx="12" cy="8.5" r="3.8"/><path d="M4.5 20c1.2-3.6 4-5.4 7.5-5.4s6.3 1.8 7.5 5.4"/></svg>');
     profile.append(element('span','내 프로필'));
     host.replaceChildren(track,profile);
     return;
@@ -5639,7 +5647,7 @@ if(cfg){
   const title=document.createElement('p');
   title.className='tab-title';title.setAttribute('aria-hidden','true');
   const profileBtn=document.createElement('button');
-  profileBtn.type='button';profileBtn.className='tab-profile';profileBtn.setAttribute('aria-label','내 프로필');
+  profileBtn.type='button';profileBtn.className='outline tab-profile';profileBtn.setAttribute('aria-label','내 프로필');
   profileBtn.innerHTML=ICON.my+'<span>내 프로필</span>';
   profileBtn.addEventListener('click',()=>document.getElementById('profile-open')?.click());
   head.append(title,profileBtn);
@@ -5663,7 +5671,7 @@ if(cfg){
   }
   for(const item of MY){
     const b=document.createElement('button');b.type='button';b.className='view';b.textContent=item.label;
-    b.addEventListener('click',()=>go(item.key));
+    b.addEventListener('click',()=>{if(hashKey()!==item.key) location.hash=item.key;});
     item.node=b;sub.append(b);
   }
   document.querySelector('main')?.prepend(head);
@@ -5796,6 +5804,38 @@ if(cfg){
   const checkStuck=()=>{ticking=false;const top=parseFloat(getComputedStyle(header).top)||0;header.classList.toggle('stuck',header.getBoundingClientRect().top<=top+0.5&&scrollY>0);};
   addEventListener('scroll',()=>{if(!ticking){ticking=true;requestAnimationFrame(checkStuck);}},{passive:true});
   checkStuck();
+})();
+/* ---- 분할 버튼(달력 전체 일정·관심·지원·내 일정 / MY / 웹 상단 탭): 흰 알약이 토글처럼 미끄러져 이동 ---- */
+(function segmentThumbs(){
+  const SEL='#calendar-filters, .my-subnav, .seg-track, #views';
+  const last=new Map(); // 다시 그려지는 분할 버튼도 이전 위치에서 이어서 움직이도록
+  const keyOf=c=>c.id||c.parentElement?.id||c.className;
+  const activeOf=c=>c.querySelector(':scope > [aria-current="page"], :scope > [aria-pressed="true"]');
+  function place(c){
+    const a=activeOf(c);
+    let thumb=c.querySelector(':scope > .seg-thumb');
+    if(!a||!c.offsetParent){if(thumb) thumb.style.opacity='0';return;}
+    const box={x:a.offsetLeft,y:a.offsetTop,w:a.offsetWidth,h:a.offsetHeight};
+    const set=(t,b)=>{t.style.width=b.w+'px';t.style.height=b.h+'px';t.style.transform='translate('+b.x+'px,'+b.y+'px)';};
+    if(!thumb){
+      thumb=document.createElement('span');thumb.className='seg-thumb';thumb.setAttribute('aria-hidden','true');
+      c.prepend(thumb);c.classList.add('has-thumb');
+      const prev=last.get(keyOf(c));
+      thumb.style.transition='none';set(thumb,prev||box);thumb.style.opacity='1';
+      void thumb.offsetWidth;thumb.style.transition='';
+    }
+    thumb.style.opacity='1';
+    set(thumb,box);
+    last.set(keyOf(c),box);
+  }
+  let queued=false;
+  const update=()=>{queued=false;document.querySelectorAll(SEL).forEach(place);};
+  const schedule=()=>{if(!queued){queued=true;requestAnimationFrame(update);}};
+  new MutationObserver(muts=>{if(muts.some(m=>!(m.target.classList&&m.target.classList.contains('seg-thumb')))) schedule();})
+    .observe(document.body,{subtree:true,childList:true,attributes:true,attributeFilter:['aria-current','aria-pressed','hidden']});
+  addEventListener('resize',schedule,{passive:true});
+  addEventListener('hashchange',schedule);
+  schedule();
 })();
 </script>
 
