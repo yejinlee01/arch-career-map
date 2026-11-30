@@ -2068,7 +2068,7 @@ function button(label,className,action){
   node.addEventListener('click',action);
   return node;
 }
-const byCountryLabel=(a,b)=>countries[a][0].localeCompare(countries[b][0],'ko');
+const byCountryLabel=(a,b)=>(countries[a]?.[0]||a).localeCompare(countries[b]?.[0]||b,'ko');
 const directoryTypes={submission:'채용 메일 지원',inquiry:'대표 메일 문의',form:'공식 지원 양식',website:'웹사이트·SNS 문의'};
 function multiFilter(id,name,all,choices,onChange,inline=false,startOpen=false) {
   const host=$(id+'-filter');
@@ -2427,7 +2427,7 @@ function baseJobs(view=state.view){
 }
 function countryOptions(){
   const regions=filters.region.selected();
-  const available=baseJobs().filter(job=>includesOrAll(regions,countries[job.country][1]));
+  const available=baseJobs().filter(job=>includesOrAll(regions,countries[job.country]?.[1]));
   filters.country.show(new Set(available.map(job=>job.country)));
 }
 function setView(){
@@ -2634,7 +2634,7 @@ async function openPosting(job){
 function card(job){
   const node=element('article','','job'), info=element('div'), status=element('div','','status-col');
   const tracked=state.tracking.get(job.id);
-  const country=countries[job.country][0];
+  const country=(countries[job.country]?.[0]||job.country);
   const employer=element('p','','mini');
   if(state.view!=='company'){
     const name=job.id.startsWith('personal:')?element('span',job.firm):companyLink(job.firm,'firm-link');
@@ -3148,10 +3148,10 @@ function renderDirectory(){
       &&(!regions.length||regions.includes(countries[item.country]?.[1]))&&(!countryPick.length||countryPick.includes(item.country))
       &&(!kindPick.length||kindPick.includes(dirKindOf(item,kinds)))&&infoPick.every(key=>infoOf(item).includes(key))
       &&(!awardPick.length||dirAwardsOf(item).some(key=>awardPick.includes(key)))
-      &&mentions([item.firm,countries[item.country][0],item.city,item.summary,item.award||'',item.featured||'',...(item.programs||[]).map(program=>program.title)].join(' '),query))
+      &&mentions([item.firm,(countries[item.country]?.[0]||item.country),item.city,item.summary,item.award||'',item.featured||'',...(item.programs||[]).map(program=>program.title)].join(' '),query))
     .sort(({
       name:(a,b)=>a.firm.localeCompare(b.firm,'ko'),
-      country:(a,b)=>countries[a.country][0].localeCompare(countries[b.country][0],'ko')||(a.city||'').localeCompare(b.city||'','ko')||a.firm.localeCompare(b.firm,'ko'),
+      country:(a,b)=>(countries[a.country]?.[0]||'').localeCompare(countries[b.country]?.[0]||'','ko')||(a.city||'').localeCompare(b.city||'','ko')||a.firm.localeCompare(b.firm,'ko'),
       jobs:(a,b)=>(jobCount.get(favKey(b.firm))||0)-(jobCount.get(favKey(a.firm))||0)||a.firm.localeCompare(b.firm,'ko')
     })[$('directory-sort').value]||((a,b)=>Number(Boolean(b.recruitEmail))-Number(Boolean(a.recruitEmail))||Number(hasEmail(b))-Number(hasEmail(a))||Number(b.country==='KR')-Number(a.country==='KR')||a.firm.localeCompare(b.firm,'ko')));
   $('directory-count').textContent='사무소 '+list.length+'곳 · 채용·지원 메일 '+list.filter(item=>item.recruitEmail).length+'곳 · 이메일 확인 '+list.filter(hasEmail).length+'곳';
@@ -3173,7 +3173,7 @@ function renderDirectory(){
     if(item.featured) for(const mag of String(item.featured).split(/,\s*/).filter(Boolean).slice(0,3)) tags.append(element('span','📖 '+mag,'tag featured'));
     const heading=element('h2');
     heading.append(companyLink(item.firm,'firm-link'));
-    info.append(element('p',[item.city,countries[item.country][0]].filter(Boolean).join(' · '),'mini'),heading,tags);
+    info.append(element('p',[item.city,(countries[item.country]?.[0]||item.country)].filter(Boolean).join(' · '),'mini'),heading,tags);
     if(item.summary) info.append(element('p',item.summary,'description'));
     if(hasEmail(item)) info.append(emailBlock(item));
     else info.append(element('p','공식 채널에서 이메일을 찾지 못했어요. 웹사이트나 SNS의 문의 기능을 이용해 보세요.','contact-missing'));
@@ -3228,7 +3228,7 @@ function render(){
       if(!deadlineMatches(job,deadline)) return false;
       if(language.length&&!languageOf(job).some(key=>language.includes(key))) return false;
       if(fitOnly&&match(job).kind!=='fit') return false;
-      if(!includesOrAll(region,countries[job.country][1])) return false;
+      if(!includesOrAll(region,countries[job.country]?.[1])) return false;
       if(!includesOrAll(country,job.country)) return false;
       if(type.length&&!job.types.some(value=>type.includes(value))) return false;
       if(!includesOrAll(office,job.kind)) return false;
@@ -3239,7 +3239,7 @@ function render(){
       if(!includesOrAll(companyType,companyTypeOf(job))) return false;
       if(award.length&&!jobAwardMatches(job,award)) return false;
       if(els.today.checked&&!changeType(job)) return false;
-      const haystack=[job.firm,job.title,workCity(job),...countries[job.country],job.summary,...(job.requirements?.skills||[])].join(' ');
+      const haystack=[job.firm,job.title,workCity(job),...(countries[job.country]||[]),job.summary,...(job.requirements?.skills||[])].join(' ');
       return terms.every(term=>mentions(haystack,term));
     });
     const recent=job=>job.posted||job.firstSeen||'';
