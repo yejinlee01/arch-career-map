@@ -928,6 +928,14 @@ main :is(.board, .list-header, .side-card, .events-options) input[type="search"]
 html { scrollbar-gutter: stable; }
 .events-toolbar .event-filters { margin: 0 0 14px; }
 .events-options { display: flex; align-items: center; flex-wrap: nowrap; gap: 10px; width: 100%; padding: 12px 16px; border-radius: 22px; background: var(--paper); box-shadow: var(--shadow); }
+/* 고정 검색 막대 (공고 목록의 검색 막대와 같은 위치·모양) */
+.search-bar { position: sticky; top: var(--top-h, 57px); z-index: 6; margin: 0 0 14px; }
+.search-bar-solo { display: flex; align-items: center; padding: 12px 16px; border-radius: 22px; background: var(--paper); box-shadow: var(--shadow); }
+.search-bar-solo > *, .search-bar-solo .bar-label { flex: 1 1 auto; min-width: 0; margin: 0; }
+.search-bar-solo .bar-label { display: block; font-size: 0; }
+.search-bar-solo input[type="search"][id] { width: 100%; background-color: var(--fill); border-color: transparent; font-size: .9rem; }
+#directory-board > .search-bar-solo { border-radius: 22px 22px 0 0; box-shadow: none; border-bottom: 1px solid var(--hair); margin: 0; }
+@media (max-width: 780px) { .search-bar-solo { padding: 10px 12px; } }
 .events-options input[type="search"][id] { flex: 1 1 auto; width: auto; min-width: 0; }
 .events-options select { flex: none; }
 .events-options .toggle-row { flex: none; white-space: nowrap; }
@@ -5812,6 +5820,74 @@ if(cfg){
   const checkStuck=()=>{ticking=false;const top=parseFloat(getComputedStyle(header).top)||0;header.classList.toggle('stuck',header.getBoundingClientRect().top<=top+0.5&&scrollY>0);};
   addEventListener('scroll',()=>{if(!ticking){ticking=true;requestAnimationFrame(checkStuck);}},{passive:true});
   checkStuck();
+})();
+/* ---- 검색창 고정: 행사·지원, 대학원, 비자, 사무소 연락처도 공고 목록처럼 스크롤해도 검색창이 위에 남게 ---- */
+(function stickySearches(){
+  // 행사·지원: 검색 막대를 분류 영역 밖(목록과 같은 단계)으로 꺼내 목록 끝까지 고정
+  const events=document.querySelector('#events-board .events-options');
+  const toolbar=document.querySelector('#events-board .events-toolbar');
+  if(events&&toolbar){events.classList.add('search-bar');toolbar.after(events);}
+  // 대학원·비자·사무소 연락처: 검색창만 필터 상자에서 꺼내 목록 위 막대로
+  const make=(inputId,anchor,where)=>{
+    const input=document.getElementById(inputId);
+    const target=document.querySelector(anchor);
+    if(!input||!target) return;
+    const wrap=input.closest('label')||input;
+    const bar=document.createElement('div');
+    bar.className='search-bar search-bar-solo';
+    if(wrap!==input) wrap.classList.add('bar-label');
+    bar.append(wrap);
+    if(where==='after') target.after(bar); else target.before(bar);
+  };
+  make('grad-search','#grad-board .grad-guide','after');
+  make('visa-search','#visa-board .grad-guide','after');
+  make('directory-search','#directory-board .directory-filters','before');
+})();
+/* ---- 앱 필터 시트: 손잡이(위쪽)를 아래로 끌어내리거나 바깥 어두운 곳을 누르면 닫힘 ---- */
+(function filterSheetGesture(){
+  const phone=matchMedia('(max-width: 900px)');
+  const sheet=document.getElementById('filter-sidebar');
+  const layout=document.getElementById('jobs-layout');
+  if(!sheet||!layout||typeof toggleSheet!=='function') return;
+  const isOpen=()=>layout.classList.contains('show-filters');
+  const ease='transform .38s cubic-bezier(.32,.72,0,1)';
+  const close=()=>{
+    sheet.style.transition=ease;sheet.style.transform='translateY(110%)';
+    setTimeout(()=>{toggleSheet(false);sheet.style.transition='';sheet.style.transform='';sheet.style.animation='';},280);
+  };
+  let drag=null;
+  sheet.addEventListener('touchstart',e=>{
+    if(!phone.matches||!isOpen()||e.touches.length!==1) return;
+    if(e.target.closest('input,textarea,select')) return;
+    const t=e.touches[0];
+    const onHandle=t.clientY-sheet.getBoundingClientRect().top<64;
+    if(!onHandle&&sheet.scrollTop>0) return;
+    drag={y0:t.clientY,t0:performance.now(),dy:0,onHandle,active:false};
+  },{passive:true});
+  sheet.addEventListener('touchmove',e=>{
+    if(!drag) return;
+    const dy=e.touches[0].clientY-drag.y0;
+    if(!drag.active){
+      if(dy<6){if(dy<-6) drag=null;return;}
+      if(!drag.onHandle&&sheet.scrollTop>0){drag=null;return;}
+      drag.active=true;sheet.style.transition='none';sheet.style.animation='none';
+    }
+    drag.dy=Math.max(0,dy);
+    sheet.style.transform='translateY('+drag.dy+'px)';
+    e.preventDefault();
+  },{passive:false});
+  const end=()=>{
+    if(!drag) return;
+    const {dy,t0,active}=drag;drag=null;
+    if(!active) return;
+    const speed=dy/Math.max(1,performance.now()-t0);
+    if(dy>110||(dy>30&&speed>.5)) close();
+    else{sheet.style.transition=ease;sheet.style.transform='';setTimeout(()=>{sheet.style.transition='';sheet.style.animation='';},400);}
+  };
+  sheet.addEventListener('touchend',end);
+  sheet.addEventListener('touchcancel',end);
+  // 시트 바깥 어두운 배경(body::after)을 누르면 닫힘
+  document.addEventListener('click',e=>{if(phone.matches&&isOpen()&&e.target===document.body) close();});
 })();
 /* ---- 분할 버튼(달력 전체 일정·관심·지원·내 일정 / MY / 웹 상단 탭): 흰 알약이 토글처럼 미끄러져 이동 ---- */
 (function segmentThumbs(){
