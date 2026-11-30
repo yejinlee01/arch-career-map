@@ -984,6 +984,68 @@ body.dense-list .job .status-col { gap: 6px; }
   .calendar-event-actions :is(button, a) { flex-shrink: 0; min-height: 34px; padding: 5px 10px; font-size: .72rem; }
 }
 
+/* ---- 앱 화면 2차: 큰 제목 고정 · MY 하위 메뉴 · 펼쳐 보는 공고 카드 · 달력 펼쳐 보기도 달력 모양 ---- */
+.tab-title, .my-subnav { display: none; }
+@media (max-width: 780px) {
+  /* iOS 큰 제목처럼 탭 이름을 왼쪽 위에 고정 (세부 분류를 눌러도 바뀌지 않음) */
+  body.has-tabbar .tab-title { display: block; margin: 14px 2px 4px; font: 700 2rem/1.15 var(--font-display); letter-spacing: -.03em; color: var(--ink); }
+  body.has-tabbar .hero { padding-top: 8px; }
+  body.has-tabbar .hero .intro { display: none; }
+  /* MY 하위 메뉴: 한 줄 가로 스크롤 칩 */
+  body.has-tabbar .my-subnav:not([hidden]) { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; margin: 0 -16px 14px; padding: 2px 16px; scroll-padding-inline: 16px; }
+  .my-subnav::-webkit-scrollbar { display: none; }
+  .my-chip { flex-shrink: 0; min-height: 40px; padding: 8px 15px; border-radius: 999px; border: 1px solid var(--line); background: var(--paper); color: var(--ink); font-size: .86rem; font-weight: 600; box-shadow: none; }
+  .my-chip[aria-current="page"] { background: var(--ink); border-color: var(--ink); color: var(--paper); }
+  .my-chip-action { color: var(--quiet); font-weight: 500; }
+  /* 간단히 보기 카드: 카드를 누르면 설명·태그가 부드럽게 펼쳐짐 */
+  body.dense-list .job { position: relative; cursor: pointer; }
+  body.dense-list .job::after { content: ""; position: absolute; right: 16px; top: 16px; width: 8px; height: 8px; border-right: 2px solid var(--faint); border-bottom: 2px solid var(--faint); transform: rotate(45deg); transition: transform .35s cubic-bezier(.32,.72,0,1); pointer-events: none; }
+  body.dense-list .job.open::after { transform: translateY(4px) rotate(-135deg); }
+  body.dense-list .job > div:first-child { padding-right: 18px; }
+  body.dense-list .job .description { display: block; max-height: 0; opacity: 0; margin-top: 0; overflow: hidden; transition: max-height .45s cubic-bezier(.32,.72,0,1), opacity .3s ease, margin-top .45s cubic-bezier(.32,.72,0,1); }
+  body.dense-list .job.open .description { max-height: 24em; opacity: 1; margin-top: 8px; }
+  body.dense-list .job .tags { overflow-x: auto; scrollbar-width: none; overscroll-behavior-x: contain; }
+  body.dense-list .job .tags::-webkit-scrollbar { display: none; }
+  body.dense-list .job.open .tags { flex-wrap: wrap; overflow: visible; -webkit-mask-image: none; mask-image: none; }
+  body.dense-list .job.open { background: color-mix(in srgb, var(--fill) 45%, var(--paper)); }
+  /* 달력 '공고 펼쳐 보기'도 달력 모양 그대로: 칸 안에 짧은 일정 막대 */
+  body.has-tabbar #calendar-board.expanded .calendar-days, body.has-tabbar #calendar-board.expanded .calendar-weekdays { display: grid; }
+  body.has-tabbar #calendar-board.expanded .calendar-monthlist { display: none; }
+  body.has-tabbar #calendar-board.expanded .calendar-days { gap: 2px; padding-inline: 6px; }
+  body.has-tabbar #calendar-board.expanded .calendar-weekdays { padding-inline: 6px; }
+  body.has-tabbar #calendar-board.expanded .calendar-day { min-height: 86px; padding: 4px 2px; border-radius: 8px; align-items: stretch; gap: 2px; }
+  body.has-tabbar #calendar-board.expanded .calendar-day-marks { display: none; }
+  body.has-tabbar #calendar-board.expanded .cal-items { display: flex; gap: 1px; }
+  body.has-tabbar #calendar-board.expanded .cal-item, body.has-tabbar #calendar-board.expanded .cal-more { font-size: 9px; line-height: 1.3; padding: 1px 3px; border-radius: 3px; letter-spacing: -.02em; }
+  body.has-tabbar #calendar-board.expanded .cal-items > .cal-item:nth-child(n+4) { display: none; }
+  /* 공고 상세 등 창은 아래에서 올라오는 시트로 */
+  body.has-tabbar dialog { width: 100% !important; max-width: 100% !important; margin: auto 0 0; max-height: 92vh; max-height: 92dvh; border-radius: 22px 22px 0 0; padding: 22px 18px calc(18px + env(safe-area-inset-bottom)); }
+  body.has-tabbar dialog[open] { animation: ios-sheet .5s cubic-bezier(.32,.72,0,1); }
+  body.has-tabbar dialog::before { content: ""; display: block; width: 40px; height: 5px; border-radius: 3px; background: var(--line); margin: -10px auto 12px; }
+  /* 탭 아이콘 눌림 */
+  .mobile-tabbar button.bounce svg { animation: tab-bounce .45s cubic-bezier(.32,.72,0,1); }
+  .mobile-tabbar, header.top { view-transition-name: none; }
+  .mobile-tabbar { view-transition-name: tabbar; }
+  header.top { view-transition-name: topbar; }
+}
+/* ---- Apple 앱처럼 부드러운 움직임 (iOS 기본 곡선 cubic-bezier(.32,.72,0,1)) ---- */
+:root { --ease-ios: cubic-bezier(.32,.72,0,1); }
+button, .job, .category, .my-chip, .calendar-day, .tag { transition: transform .18s var(--ease-ios), background-color .2s ease, color .2s ease, border-color .2s ease, box-shadow .2s ease; }
+@media (hover: none) {
+  button:active, .category:active, .my-chip:active, .calendar-day:active { transform: scale(.96); }
+  body.dense-list .job:active { transform: scale(.985); }
+}
+.jobs-layout.show-filters .filter-sidebar:not([hidden]) { animation-duration: .5s !important; animation-timing-function: var(--ease-ios) !important; }
+.job { animation: row-in .4s var(--ease-ios) backwards; }
+.job:nth-child(2) { animation-delay: .02s; } .job:nth-child(3) { animation-delay: .04s; } .job:nth-child(4) { animation-delay: .06s; } .job:nth-child(5) { animation-delay: .08s; } .job:nth-child(6) { animation-delay: .1s; }
+@keyframes row-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+@keyframes ios-sheet { from { transform: translateY(100%); } to { transform: none; } }
+@keyframes tab-bounce { 0% { transform: scale(1); } 35% { transform: scale(.82); } 70% { transform: scale(1.08); } 100% { transform: scale(1); } }
+::view-transition-old(root) { animation: vt-out .2s ease both; }
+::view-transition-new(root) { animation: vt-in .38s var(--ease-ios) both; }
+@keyframes vt-out { to { opacity: 0; } }
+@keyframes vt-in { from { opacity: 0; transform: translateY(10px); } }
+
 </style>
 </head>
 <body>
@@ -1910,7 +1972,10 @@ const offlineSnapshot = JSON.parse(offlineDataNode.textContent);
   try{daily=JSON.parse(document.getElementById('daily-jobs').textContent);}catch{return;}
   const feed=offlineSnapshot.feed;
   const byId=new Map(feed.jobs.map(job=>[job.id,job]));
+  offlineSnapshot.texts=offlineSnapshot.texts||{};
   for(const job of daily.jobs||[]){
+    // 매일 업데이트 공고의 한국어 전문(text)을 상세 창에서 보이도록 전문 목록에 넣음
+    if(job.text?.body&&!offlineSnapshot.texts[job.id]) offlineSnapshot.texts[job.id]={body:job.text.body,mode:job.text.mode||'translated',checkedOn:job.text.checkedOn||job.posted||job.firstSeen||''};
     if(byId.has(job.id)) Object.assign(byId.get(job.id),job);
     else{feed.jobs.push(job);byId.set(job.id,job);}
   }
@@ -3618,7 +3683,13 @@ function scrollToSeason(firm){
   (row||$('season-title')).scrollIntoView({behavior:'smooth',block:'start'});
   if(row&&row.tagName==='DETAILS') row.open=true;
 }
-function calendarItemLabel(kind,text){return element('span',text,'cal-item cal-'+kind);}
+function calendarItemLabel(kind,text){
+  // 휴대폰 달력 칸은 좁으므로 '새 공고 · ' 같은 앞말을 떼고 사무소 이름부터 보여 줌 (종류는 색으로 구분)
+  const short=matchMedia('(max-width: 780px)').matches?text.replace(/^[^·]{1,8}·\s*/,''):text;
+  const node=element('span',short,'cal-item cal-'+kind);
+  node.title=text;
+  return node;
+}
 function dayItems(date,entries,posted,forecasts,contests=[]){
   const items=[];
   for(const event of contests) items.push({kind:'contest',text:event.label+' · '+event.item.title,action:()=>{chooseCalendarDay(date);$('calendar-agenda').scrollIntoView({behavior:'smooth'});}});
@@ -5426,7 +5497,7 @@ if(cfg){
 }
 </script>
 <script>
-/* ---- 모바일 하단 탭 바: 기존 화면 전환 버튼(#views)을 그대로 눌러 주는 얇은 껍데기 ---- */
+/* ---- 모바일 하단 탭 바 + MY 하위 메뉴 + 고정 큰 제목: 기존 화면 전환 버튼(#views)을 대신 눌러 주는 얇은 껍데기 ---- */
 (function mobileTabBar(){
   const views=document.getElementById('views');
   if(!views) return;
@@ -5435,64 +5506,88 @@ if(cfg){
   const ICON={
     jobs:svg('<rect x="3.5" y="7" width="17" height="12.5" rx="2.5"/><path d="M9 7V5.5A1.5 1.5 0 0 1 10.5 4h3A1.5 1.5 0 0 1 15 5.5V7M3.5 12.5h17"/>'),
     events:svg('<path d="M12 3.5l2.4 5 5.4.6-4 3.7 1.1 5.3L12 15.4l-4.9 2.7 1.1-5.3-4-3.7 5.4-.6z"/>'),
+    globe:svg('<circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5c2.4 2.6 3.6 5.4 3.6 8.5s-1.2 5.9-3.6 8.5c-2.4-2.6-3.6-5.4-3.6-8.5s1.2-5.9 3.6-8.5z"/>'),
     calendar:svg('<rect x="3.5" y="5" width="17" height="15" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/>'),
-    saved:svg('<path d="M12 20s-7.5-4.4-7.5-10A4.3 4.3 0 0 1 12 7.4 4.3 4.3 0 0 1 19.5 10c0 5.6-7.5 10-7.5 10z"/>'),
-    more:svg('<circle cx="5.5" cy="12" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="18.5" cy="12" r="1.3"/>')
+    my:svg('<circle cx="12" cy="8.5" r="3.8"/><path d="M4.5 20c1.2-3.6 4-5.4 7.5-5.4s6.3 1.8 7.5 5.4"/>')
   };
-  const TABS=[{label:'공고',view:'채용 공고',icon:'jobs'},{label:'행사·지원',view:'행사·지원',icon:'events'},{label:'달력',view:'채용 달력',icon:'calendar'},{label:'관심',view:'관심 공고',icon:'saved'},{label:'더보기',more:true,icon:'more'}];
-  const MORE=[{label:'해외 진출',view:'해외 진출'},{label:'지원 현황',view:'지원 현황'},{label:'사무소 연락처',view:'사무소 연락처'},{label:'내 서류함',button:'docs-open'},{label:'내 프로필',button:'profile-open'},{label:'채용 출처',button:'sources-open'}];
+  const MY=[{label:'관심 공고',view:'관심 공고'},{label:'지원 현황',view:'지원 현황'},{label:'사무소 연락처',view:'사무소 연락처'},{label:'내 서류함',button:'docs-open'},{label:'내 프로필',button:'profile-open'},{label:'채용 출처',button:'sources-open'}];
+  const TABS=[{label:'공고',title:'채용 공고',view:'채용 공고',icon:'jobs'},{label:'행사·지원',title:'행사·지원',view:'행사·지원',icon:'events'},{label:'해외 진출',title:'해외 진출',view:'해외 진출',icon:'globe'},{label:'달력',title:'채용 달력',view:'채용 달력',icon:'calendar'},{label:'MY',title:'MY',my:true,icon:'my'}];
   const viewButton=name=>[...views.querySelectorAll('button')].find(b=>b.textContent.trim().startsWith(name));
+  const currentView=()=>views.querySelector('[aria-current="page"]')?.textContent.trim()||'';
+  const inMy=name=>MY.some(item=>item.view&&name.startsWith(item.view));
+  let lastMy='관심 공고';
+
   const bar=document.createElement('nav');
   bar.className='mobile-tabbar';bar.setAttribute('aria-label','주요 화면');
-  const sheet=document.createElement('div');
-  sheet.className='mobile-more';sheet.hidden=true;
-  sheet.innerHTML='<div class="mobile-more-sheet" role="dialog" aria-modal="true" aria-label="더보기"><h2>더보기</h2><div class="mobile-more-list"></div><button type="button" class="outline mobile-more-close">닫기</button></div>';
-  const list=sheet.querySelector('.mobile-more-list');
-  const closeMore=()=>{sheet.hidden=true;};
-  sheet.addEventListener('click',e=>{if(e.target===sheet||e.target.closest('.mobile-more-close')) closeMore();});
-  addEventListener('keydown',e=>{if(e.key==='Escape'&&!sheet.hidden) closeMore();});
+  const sub=document.createElement('nav');
+  sub.className='my-subnav';sub.setAttribute('aria-label','MY 메뉴');sub.hidden=true;
+  const title=document.createElement('p');
+  title.className='tab-title';title.setAttribute('aria-hidden','true');
+
+  // 화면 전환: 지원 브라우저에서는 iOS처럼 살짝 겹쳐 사라지고 나타나게(View Transitions)
+  function transition(update){
+    if(!mq.matches||!document.startViewTransition||matchMedia('(prefers-reduced-motion: reduce)').matches){update();return;}
+    document.startViewTransition(update);
+  }
   function go(view){
     const btn=viewButton(view);if(!btn) return;
     if(btn.getAttribute('aria-current')==='page'){scrollTo({top:0,behavior:'smooth'});return;}
-    btn.click();scrollTo({top:0});
+    transition(()=>{btn.click();scrollTo({top:0});});
   }
   for(const tab of TABS){
     const b=document.createElement('button');b.type='button';
     b.innerHTML=ICON[tab.icon]+'<span>'+tab.label+'</span>';
-    b.addEventListener('click',()=>{if(tab.more){sync();sheet.hidden=false;sheet.querySelector('button')?.focus();}else go(tab.view);});
+    b.addEventListener('click',()=>{
+      b.classList.remove('bounce');void b.offsetWidth;b.classList.add('bounce');
+      if(tab.my){inMy(currentView())?scrollTo({top:0,behavior:'smooth'}):go(lastMy);}
+      else go(tab.view);
+    });
     tab.node=b;bar.append(b);
   }
-  for(const item of MORE){
-    const b=document.createElement('button');b.type='button';b.textContent=item.label;
-    b.addEventListener('click',()=>{closeMore();if(item.view) go(item.view);else document.getElementById(item.button)?.click();});
-    item.node=b;list.append(b);
+  for(const item of MY){
+    const b=document.createElement('button');b.type='button';b.className='my-chip';b.textContent=item.label;
+    if(!item.view) b.classList.add('my-chip-action');
+    b.addEventListener('click',()=>{if(item.view) go(item.view);else document.getElementById(item.button)?.click();});
+    item.node=b;sub.append(b);
   }
-  document.body.append(bar,sheet);
+  const main=document.querySelector('main');
+  main?.prepend(title);
+  views.after(sub);
+  document.body.append(bar);
+
   function sync(){
-    const current=views.querySelector('[aria-current="page"]')?.textContent.trim()||'';
-    let matched=false;
+    const current=currentView();
+    const my=inMy(current);
+    if(my) lastMy=MY.find(item=>item.view&&current.startsWith(item.view)).view;
+    let active=TABS.find(tab=>!tab.my&&current.startsWith(tab.view));
+    if(!active&&my) active=TABS[TABS.length-1];
     for(const tab of TABS){
-      if(tab.more) continue;
-      const on=current.startsWith(tab.view);matched=matched||on;
-      tab.node.toggleAttribute('aria-current',false);if(on) tab.node.setAttribute('aria-current','page');
-      tab.node.hidden=!viewButton(tab.view);
+      tab.node.toggleAttribute('aria-current',false);
+      if(tab===active) tab.node.setAttribute('aria-current','page');
+      if(!tab.my) tab.node.hidden=!viewButton(tab.view);
     }
-    const moreTab=TABS[TABS.length-1].node;
-    moreTab.toggleAttribute('aria-current',false);if(!matched&&current) moreTab.setAttribute('aria-current','page');
-    for(const item of MORE){
+    for(const item of MY){
       if(!item.view) continue;
-      item.node.toggleAttribute('aria-current',false);if(current.startsWith(item.view)) item.node.setAttribute('aria-current','page');
+      item.node.toggleAttribute('aria-current',false);
+      if(current.startsWith(item.view)) item.node.setAttribute('aria-current','page');
       item.node.hidden=!viewButton(item.view);
     }
+    sub.hidden=!my;
+    // 큰 제목은 탭 이름으로 고정 (세부 분류를 눌러도 바뀌지 않음). 사무소 모아 보기처럼 특별한 화면만 원래 제목을 씀
+    const special=/^#(company|office)/.test(location.hash);
+    title.textContent=special?(document.getElementById('view-title')?.textContent||''):(active?.title||current);
+    document.body.classList.toggle('special-view',special);
   }
   function apply(){
     document.body.classList.toggle('has-tabbar',mq.matches);
     const top=document.querySelector('header.top');
     if(top) document.documentElement.style.setProperty('--top-h',Math.round(top.getBoundingClientRect().height)+'px');
-    if(!mq.matches) closeMore();
     sync();
   }
   new MutationObserver(sync).observe(views,{subtree:true,childList:true,attributes:true,attributeFilter:['aria-current','hidden']});
+  const viewTitle=document.getElementById('view-title');
+  if(viewTitle) new MutationObserver(sync).observe(viewTitle,{childList:true,characterData:true,subtree:true});
+  addEventListener('hashchange',sync);
   (mq.addEventListener?mq.addEventListener('change',apply):mq.addListener(apply));
   addEventListener('resize',apply,{passive:true});
   apply();
@@ -5528,6 +5623,14 @@ if(cfg){
     if(document.querySelector('dialog[open]')) return;
     const input=document.getElementById('search');if(!input||!input.offsetParent) return;
     e.preventDefault();input.focus();input.select();
+  });
+  // 간단히 보기(앱): 카드의 빈 곳을 누르면 설명·태그를 펼치고 접음
+  document.addEventListener('click',e=>{
+    if(!document.body.classList.contains('dense-list')||!matchMedia('(max-width: 780px)').matches) return;
+    const card=e.target.closest('#job-board .job');
+    if(!card||e.target.closest('button,a,input,select,label,summary,textarea')) return;
+    const open=card.classList.toggle('open');
+    card.setAttribute('aria-expanded',String(open));
   });
   let ticking=false;
   const checkStuck=()=>{ticking=false;const top=parseFloat(getComputedStyle(header).top)||0;header.classList.toggle('stuck',header.getBoundingClientRect().top<=top+0.5&&scrollY>0);};
