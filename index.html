@@ -1027,6 +1027,9 @@ body.dense-list .job .status-col { gap: 6px; }
   body.has-tabbar .hero .intro { display: none; }
   /* MY: 관심 공고 · 지원 기록 · 내 서류함을 iOS 분할 버튼 하나로 (아래 중복 분류는 숨김) */
   body.has-tabbar.in-my #categories { display: none !important; }
+  /* MY 하위 메뉴: 달력의 전체 일정·관심·지원·내 일정과 같은 분할 버튼 (회색 트랙 + 흰 알약) */
+  body.has-tabbar .my-subnav:not([hidden]) { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 2px; width: 100%; padding: 3px; margin: 0 0 14px; border-radius: 980px; background: var(--seg); }
+  .my-subnav .view { min-height: 36px; padding: 6px 4px; font-size: .84rem; }
   /* 내 프로필은 아래에서 올라오는 시트가 아니라 옆에서 밀려 들어오는 전체 화면 */
   body.has-tabbar #profile-dialog { position: fixed; inset: 0; width: 100% !important; max-width: 100% !important; height: 100%; max-height: 100% !important; margin: 0; border-radius: 0; padding: calc(10px + env(safe-area-inset-top)) 18px calc(28px + env(safe-area-inset-bottom)); animation: ios-push .45s cubic-bezier(.32,.72,0,1) !important; }
   body.has-tabbar #profile-dialog::before { display: none; }
@@ -5604,7 +5607,7 @@ if(cfg){
   const bar=document.createElement('nav');
   bar.className='mobile-tabbar';bar.setAttribute('aria-label','주요 화면');
   const sub=document.createElement('nav');
-  sub.className='categories my-subnav';sub.setAttribute('aria-label','MY 메뉴');sub.hidden=true;
+  sub.className='my-subnav';sub.setAttribute('aria-label','MY 메뉴');sub.hidden=true;
   const head=document.createElement('div');
   head.className='tab-head';
   const title=document.createElement('p');
@@ -5633,7 +5636,7 @@ if(cfg){
     tab.node=b;bar.append(b);
   }
   for(const item of MY){
-    const b=document.createElement('button');b.type='button';b.className='category';b.append(Object.assign(document.createElement('span'),{textContent:item.label}));
+    const b=document.createElement('button');b.type='button';b.className='view';b.textContent=item.label;
     b.addEventListener('click',()=>go(item.key));
     item.node=b;sub.append(b);
   }
