@@ -876,7 +876,7 @@ button, a, input, select, label, summary { touch-action: manipulation; -webkit-t
   .top-actions::-webkit-scrollbar { display: none; }
   .top-actions button { min-height: 44px; flex-shrink: 0; }
   .top-actions .install-button { min-height: 32px; align-self: center; margin-right: 2px; }
-  body.has-tabbar #sources-open, body.has-tabbar #docs-open, body.has-tabbar #profile-open { display: none; }
+  body.has-tabbar #docs-open, body.has-tabbar #profile-open { display: none; }
   /* 첫 화면에서 공고가 바로 보이도록 머리말을 줄임 */
   .hero { gap: 12px; padding: 16px 0 14px; }
   .hero h1 { font-size: 1.75rem; letter-spacing: -.02em; }
@@ -985,7 +985,8 @@ body.dense-list .job .status-col { gap: 6px; }
 }
 
 /* ---- 앱 화면 2차: 큰 제목 고정 · MY 하위 메뉴 · 펼쳐 보는 공고 카드 · 달력 펼쳐 보기도 달력 모양 ---- */
-.tab-title, .my-subnav { display: none; }
+.tab-head, .tab-title, .my-subnav { display: none; }
+@media (min-width: 781px) { .directory-link { display: none !important; } }
 @media (max-width: 780px) {
   /* 세부 분류는 가로 스크롤 없이 한 번에: 웹과 같은 둥근 알약 모양, 줄바꿈으로 모두 보이게 */
   .categories, .event-filters { display: flex !important; flex-wrap: wrap !important; justify-content: flex-start !important; gap: 6px; overflow: visible; scroll-snap-type: none; margin: 0 0 14px !important; padding: 0 !important; }
@@ -1008,15 +1009,27 @@ body.dense-list .job .status-col { gap: 6px; }
   .program-actions, .program-card .row-actions { display: flex; flex-wrap: wrap; justify-content: flex-start; gap: 6px; }
   .program-card .row-actions :is(button, a) { min-height: 40px; }
   /* iOS 큰 제목처럼 탭 이름을 왼쪽 위에 고정 (세부 분류를 눌러도 바뀌지 않음) */
-  body.has-tabbar .tab-title { display: block; margin: 14px 2px 4px; font: 700 2rem/1.15 var(--font-display); letter-spacing: -.03em; color: var(--ink); }
+  body.has-tabbar .tab-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 14px 2px 4px; }
+  body.has-tabbar .tab-title { display: block; margin: 0; font: 700 2rem/1.15 var(--font-display); letter-spacing: -.03em; color: var(--ink); }
+  .tab-profile { display: inline-flex; align-items: center; gap: 6px; min-height: 40px; padding: 6px 14px 6px 10px; border-radius: 999px; border: 1px solid var(--line); background: var(--paper); color: var(--ink); font-size: .84rem; font-weight: 600; box-shadow: none; }
+  .tab-profile svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; }
+  .tab-profile[hidden] { display: none; }
   body.has-tabbar .hero { padding-top: 8px; }
   body.has-tabbar .hero .intro { display: none; }
-  /* MY 하위 메뉴: 한 줄 가로 스크롤 칩 */
-  body.has-tabbar .my-subnav:not([hidden]) { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; margin: 0 -16px 14px; padding: 2px 16px; scroll-padding-inline: 16px; }
-  .my-subnav::-webkit-scrollbar { display: none; }
-  .my-chip { flex-shrink: 0; min-height: 40px; padding: 8px 15px; border-radius: 999px; border: 1px solid var(--line); background: var(--paper); color: var(--ink); font-size: .86rem; font-weight: 600; box-shadow: none; }
-  .my-chip[aria-current="page"] { background: var(--ink); border-color: var(--ink); color: var(--paper); }
-  .my-chip-action { color: var(--quiet); font-weight: 500; }
+  /* MY: 관심 공고 · 지원 기록 · 내 서류함을 iOS 분할 버튼 하나로 (아래 중복 분류는 숨김) */
+  body.has-tabbar .my-subnav:not([hidden]) { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 2px; padding: 3px; margin: 0 0 14px; border-radius: 12px; background: var(--fill); }
+  .my-seg { min-height: 36px; padding: 6px 4px; border: 0; border-radius: 9px; background: transparent; color: var(--ink); font-size: .86rem; font-weight: 600; box-shadow: none; white-space: nowrap; }
+  .my-seg[aria-current="page"] { background: var(--paper); box-shadow: 0 1px 4px rgba(0,0,0,.12), 0 0 0 .5px rgba(0,0,0,.04); }
+  body.has-tabbar.in-my #categories { display: none !important; }
+  /* 내 프로필은 아래에서 올라오는 시트가 아니라 옆에서 밀려 들어오는 전체 화면 */
+  body.has-tabbar #profile-dialog { position: fixed; inset: 0; width: 100% !important; max-width: 100% !important; height: 100%; max-height: 100% !important; margin: 0; border-radius: 0; padding: calc(10px + env(safe-area-inset-top)) 18px calc(28px + env(safe-area-inset-bottom)); animation: ios-push .45s cubic-bezier(.32,.72,0,1) !important; }
+  body.has-tabbar #profile-dialog::before { display: none; }
+  body.has-tabbar #profile-dialog .dialog-head { position: sticky; top: calc(-10px - env(safe-area-inset-top)); z-index: 2; margin: 0 -18px 8px; padding: 10px 18px; background: var(--paper); border-bottom: .5px solid var(--hair); }
+  body.has-tabbar #profile-dialog .dialog-head .close { display: inline-flex; width: auto; height: auto; padding: 6px 2px; font-size: 0; background: none; }
+  body.has-tabbar #profile-dialog .dialog-head .close::after { content: "완료"; font-size: 1rem; font-weight: 600; color: var(--link); }
+  body.has-tabbar #profile-dialog .profile-grid { grid-template-columns: 1fr; }
+  /* 채용 출처 버튼은 앱 머리말에 작게 */
+  body.has-tabbar #sources-open { padding-inline: 8px; font-size: .78rem; }
   /* 간단히 보기 카드: 카드를 누르면 설명·태그가 부드럽게 펼쳐짐 */
   body.dense-list .job { position: relative; cursor: pointer; }
   body.dense-list .job::after { content: ""; position: absolute; right: 16px; top: 16px; width: 8px; height: 8px; border-right: 2px solid var(--faint); border-bottom: 2px solid var(--faint); transform: rotate(45deg); transition: transform .35s cubic-bezier(.32,.72,0,1); pointer-events: none; }
@@ -1063,6 +1076,7 @@ button, .job, .category, .my-chip, .calendar-day, .tag { transition: transform .
 .job:nth-child(2) { animation-delay: .02s; } .job:nth-child(3) { animation-delay: .04s; } .job:nth-child(4) { animation-delay: .06s; } .job:nth-child(5) { animation-delay: .08s; } .job:nth-child(6) { animation-delay: .1s; }
 @keyframes row-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
 @keyframes ios-sheet { from { transform: translateY(100%); } to { transform: none; } }
+@keyframes ios-push { from { transform: translateX(100%); } to { transform: none; } }
 @keyframes tab-bounce { 0% { transform: scale(1); } 35% { transform: scale(.82); } 70% { transform: scale(1.08); } 100% { transform: scale(1); } }
 ::view-transition-old(root) { animation: vt-out .2s ease both; }
 ::view-transition-new(root) { animation: vt-in .38s var(--ease-ios) both; }
@@ -2490,11 +2504,14 @@ for(const key of mainTabs){
 }
 const categoryButtons=new Map();
 function renderCategories(){
-  const group=viewGroups[groupOf(state.view)];
+  // 휴대폰 앱에서는 '사무소 연락처'를 공고 탭 아래에 둠 (하단 탭 바에 자리가 없으므로)
+  const phone=matchMedia('(max-width: 780px)').matches;
+  const groupKey=phone&&state.view==='directory'?'jobs':groupOf(state.view);
+  const group=viewGroups[groupKey];
   const host=$('categories');
   host.hidden=!group;
   if(!group) return;
-  host.replaceChildren(...group.map(key=>{
+  const nodes=group.map(key=>{
     const label=key===group[0]?groupLabels[groupOf(key)]:views[key][0];
     const node=button('','category',()=>goView(key));
     node.append(element('span',label));
@@ -2502,7 +2519,13 @@ function renderCategories(){
     if(key===state.view) node.setAttribute('aria-current','page');
     categoryButtons.set(key,node);
     return node;
-  }));
+  });
+  if(groupKey==='jobs'){
+    const directory=button('사무소 연락처 →','category category-link directory-link',()=>goView('directory'));
+    if(state.view==='directory') directory.setAttribute('aria-current','page');
+    nodes.push(directory);
+  }
+  host.replaceChildren(...nodes);
 }
 
 /* ---- 취준생 편의 기능: 로컬 저장 ---- */
@@ -5529,7 +5552,7 @@ if(cfg){
 }
 </script>
 <script>
-/* ---- 모바일 하단 탭 바 + MY 하위 메뉴 + 고정 큰 제목: 기존 화면 전환 버튼(#views)을 대신 눌러 주는 얇은 껍데기 ---- */
+/* ---- 모바일 하단 탭 바 + MY 하위 메뉴 + 고정 큰 제목 (화면 주소 #해시 기준) ---- */
 (function mobileTabBar(){
   const views=document.getElementById('views');
   if(!views) return;
@@ -5542,72 +5565,72 @@ if(cfg){
     calendar:svg('<rect x="3.5" y="5" width="17" height="15" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/>'),
     my:svg('<circle cx="12" cy="8.5" r="3.8"/><path d="M4.5 20c1.2-3.6 4-5.4 7.5-5.4s6.3 1.8 7.5 5.4"/>')
   };
-  const MY=[{label:'관심 공고',view:'관심 공고'},{label:'지원 현황',view:'지원 현황'},{label:'사무소 연락처',view:'사무소 연락처'},{label:'내 서류함',button:'docs-open'},{label:'내 프로필',button:'profile-open'},{label:'채용 출처',button:'sources-open'}];
-  const TABS=[{label:'공고',title:'채용 공고',view:'채용 공고',icon:'jobs'},{label:'행사·지원',title:'행사·지원',view:'행사·지원',icon:'events'},{label:'해외 진출',title:'해외 진출',view:'해외 진출',icon:'globe'},{label:'달력',title:'채용 달력',view:'채용 달력',icon:'calendar'},{label:'MY',title:'MY',my:true,icon:'my'}];
-  const viewButton=name=>[...views.querySelectorAll('button')].find(b=>b.textContent.trim().startsWith(name));
-  const currentView=()=>views.querySelector('[aria-current="page"]')?.textContent.trim()||'';
-  const inMy=name=>MY.some(item=>item.view&&name.startsWith(item.view));
-  let lastMy='관심 공고';
+  // 탭 → 그 탭에 속한 화면(#해시)
+  const TABS=[
+    {key:'jobs',label:'공고',title:'채용 공고',icon:'jobs',hashes:['','jobs','global','large','atelier','beyond','awarded','design','remote','corporate','openhouse','company','directory']},
+    {key:'events',label:'행사·지원',title:'행사·지원',icon:'events',hashes:['events','programs']},
+    {key:'grad',label:'해외 진출',title:'해외 진출',icon:'globe',hashes:['grad','visa']},
+    {key:'calendar',label:'달력',title:'채용 달력',icon:'calendar',hashes:['calendar']},
+    {key:'saved',label:'MY',title:'MY',icon:'my',hashes:['saved','applications','portfolio'],my:true}
+  ];
+  // MY 안의 세 화면: 같은 종류(내 구직 기록)만 모아 한 줄 분할 버튼으로
+  const MY=[{key:'saved',label:'관심 공고'},{key:'applications',label:'지원 기록'},{key:'portfolio',label:'내 서류함'}];
+  const TITLES={directory:'사무소 연락처',programs:'공공 인턴십'};
+  const hashKey=()=>location.hash.slice(1).split('/')[0];
+  const tabOf=key=>TABS.find(tab=>tab.hashes.includes(key))||TABS[0];
+  let lastMy='saved';
 
   const bar=document.createElement('nav');
   bar.className='mobile-tabbar';bar.setAttribute('aria-label','주요 화면');
   const sub=document.createElement('nav');
   sub.className='my-subnav';sub.setAttribute('aria-label','MY 메뉴');sub.hidden=true;
+  const head=document.createElement('div');
+  head.className='tab-head';
   const title=document.createElement('p');
   title.className='tab-title';title.setAttribute('aria-hidden','true');
+  const profileBtn=document.createElement('button');
+  profileBtn.type='button';profileBtn.className='tab-profile';profileBtn.setAttribute('aria-label','내 프로필');
+  profileBtn.innerHTML=ICON.my+'<span>내 프로필</span>';
+  profileBtn.addEventListener('click',()=>document.getElementById('profile-open')?.click());
+  head.append(title,profileBtn);
 
-  // 화면 전환: 지원 브라우저에서는 iOS처럼 살짝 겹쳐 사라지고 나타나게(View Transitions)
   function transition(update){
     if(!mq.matches||!document.startViewTransition||matchMedia('(prefers-reduced-motion: reduce)').matches){update();return;}
     document.startViewTransition(update);
   }
-  function go(view){
-    const btn=viewButton(view);if(!btn) return;
-    if(btn.getAttribute('aria-current')==='page'){scrollTo({top:0,behavior:'smooth'});return;}
-    transition(()=>{btn.click();scrollTo({top:0});});
+  function go(key){
+    if(hashKey()===key||(key==='jobs'&&hashKey()==='')){scrollTo({top:0,behavior:'smooth'});return;}
+    transition(()=>{location.hash=key==='jobs'?'':key;scrollTo({top:0});});
   }
   for(const tab of TABS){
     const b=document.createElement('button');b.type='button';
     b.innerHTML=ICON[tab.icon]+'<span>'+tab.label+'</span>';
     b.addEventListener('click',()=>{
       b.classList.remove('bounce');void b.offsetWidth;b.classList.add('bounce');
-      if(tab.my){inMy(currentView())?scrollTo({top:0,behavior:'smooth'}):go(lastMy);}
-      else go(tab.view);
+      go(tab.my?(tab.hashes.includes(hashKey())?hashKey():lastMy):tab.key);
     });
     tab.node=b;bar.append(b);
   }
   for(const item of MY){
-    const b=document.createElement('button');b.type='button';b.className='my-chip';b.textContent=item.label;
-    if(!item.view) b.classList.add('my-chip-action');
-    b.addEventListener('click',()=>{if(item.view) go(item.view);else document.getElementById(item.button)?.click();});
+    const b=document.createElement('button');b.type='button';b.className='my-seg';b.textContent=item.label;
+    b.addEventListener('click',()=>go(item.key));
     item.node=b;sub.append(b);
   }
-  const main=document.querySelector('main');
-  main?.prepend(title);
+  document.querySelector('main')?.prepend(head);
   views.after(sub);
   document.body.append(bar);
 
   function sync(){
-    const current=currentView();
-    const my=inMy(current);
-    if(my) lastMy=MY.find(item=>item.view&&current.startsWith(item.view)).view;
-    let active=TABS.find(tab=>!tab.my&&current.startsWith(tab.view));
-    if(!active&&my) active=TABS[TABS.length-1];
-    for(const tab of TABS){
-      tab.node.toggleAttribute('aria-current',false);
-      if(tab===active) tab.node.setAttribute('aria-current','page');
-      if(!tab.my) tab.node.hidden=!viewButton(tab.view);
-    }
-    for(const item of MY){
-      if(!item.view) continue;
-      item.node.toggleAttribute('aria-current',false);
-      if(current.startsWith(item.view)) item.node.setAttribute('aria-current','page');
-      item.node.hidden=!viewButton(item.view);
-    }
-    sub.hidden=!my;
-    // 큰 제목은 탭 이름으로 고정 (세부 분류를 눌러도 바뀌지 않음). 사무소 모아 보기처럼 특별한 화면만 원래 제목을 씀
-    const special=/^#(company|office)/.test(location.hash);
-    title.textContent=special?(document.getElementById('view-title')?.textContent||''):(active?.title||current);
+    const key=hashKey();
+    const tab=tabOf(key);
+    if(tab.my) lastMy=key||'saved';
+    for(const t of TABS){t.node.toggleAttribute('aria-current',false);if(t===tab) t.node.setAttribute('aria-current','page');}
+    for(const item of MY){item.node.toggleAttribute('aria-current',false);if(item.key===key) item.node.setAttribute('aria-current','page');}
+    sub.hidden=!tab.my;
+    document.body.classList.toggle('in-my',!!tab.my);
+    profileBtn.hidden=!tab.my;
+    const special=key==='company';
+    title.textContent=special?(document.getElementById('view-title')?.textContent||''):(TITLES[key]||tab.title);
     document.body.classList.toggle('special-view',special);
   }
   function apply(){
@@ -5616,10 +5639,9 @@ if(cfg){
     if(top) document.documentElement.style.setProperty('--top-h',Math.round(top.getBoundingClientRect().height)+'px');
     sync();
   }
-  new MutationObserver(sync).observe(views,{subtree:true,childList:true,attributes:true,attributeFilter:['aria-current','hidden']});
+  addEventListener('hashchange',sync);
   const viewTitle=document.getElementById('view-title');
   if(viewTitle) new MutationObserver(sync).observe(viewTitle,{childList:true,characterData:true,subtree:true});
-  addEventListener('hashchange',sync);
   (mq.addEventListener?mq.addEventListener('change',apply):mq.addListener(apply));
   addEventListener('resize',apply,{passive:true});
   apply();
@@ -5665,7 +5687,7 @@ if(cfg){
     document.addEventListener('touchstart',e=>{
       if(!phone.matches||e.touches.length!==1) return;
       const d=e.target.closest('dialog[open]');
-      if(!d||e.target.closest('input,textarea,select,[contenteditable="true"]')) return;
+      if(!d||d.id==='profile-dialog'||e.target.closest('input,textarea,select,[contenteditable="true"]')) return;
       const t=e.touches[0],top=d.getBoundingClientRect().top;
       const onHandle=t.clientY-top<64;
       if(!onHandle&&d.scrollTop>0) return;
@@ -5703,7 +5725,7 @@ if(cfg){
     document.addEventListener('click',e=>{
       if(!phone.matches) return;
       const d=e.target;
-      if(d.tagName!=='DIALOG'||!d.open) return;
+      if(d.tagName!=='DIALOG'||!d.open||d.id==='profile-dialog') return;
       if(e.clientY<d.getBoundingClientRect().top){
         d.style.transition=ease;d.style.transform='translateY(110%)';
         setTimeout(()=>{closeSheet(d);d.style.transition='';d.style.transform='';},280);
