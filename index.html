@@ -2231,12 +2231,15 @@ const $=id=>document.getElementById(id);
 const els=Object.fromEntries(['search','today','sort','jobs'].map(id=>[id,$(id)]));
 const views={
   jobs:['채용 공고','건축설계 채용','서울·경기, 일본, 유럽, 미국의 인턴과 신입 공고'],
-  global:['해외 사무소','해외 사무소 채용','해외 건축사사무소와 한국 지사의 인턴·신입 공고'],
+  global:['해외 설계사무소','해외 설계사무소 채용','해외 건축사사무소와 한국 지사의 인턴·신입 공고'],
   awarded:['수상 사무소','국내 수상 사무소 채용','서울·경기의 수상 이력을 확인한 설계사무소'],
   openhouse:['오픈하우스서울','오픈하우스서울 참여 사무소','참여 기록과 공식 웹사이트 또는 수상 이력이 확인된 사무소'],
   design:['공간디자인','공간디자인 채용','건축과 공간·전시 디자인 관련 인턴·신입 공고'],
   remote:['원격근무','원격근무 채용','원문에 원격근무 또는 하이브리드 조건이 명시된 공고'],
   corporate:['기업','기업 채용','국내 대기업과 애플·테슬라·구글, 네카라쿠배당토 같은 기업의 건축·공간디자인 관련 인턴·신입 직무'],
+  large:['국내 대형사','국내 대형사 채용','종합건축사사무소·대형 설계사와 건설사 건축 부문의 인턴·신입 공고'],
+  atelier:['국내 설계사무소','국내 설계사무소 채용','작품 중심 중소 설계사무소(아틀리에)의 인턴·신입 공고'],
+  beyond:['기업·디자인','기업·공간디자인 채용','기업의 공간·부동산 직무와 공간·전시 디자인 분야의 인턴·신입 공고'],
   calendar:['채용 달력','채용 달력','공고 마감과 내 면접·과제·지원 준비 일정을 한곳에서'],
   saved:['관심 공고','관심 공고 · 관심 사무소','저장한 공고와 즐겨찾기한 사무소를 폴더별로 함께 정리해요.'],
   applications:['지원 현황','내 지원 현황','지원한 공고와 현재 단계를 직접 기록하세요.'],
@@ -2475,9 +2478,9 @@ for(const [region,name,url] of sources){
   $('sources').append(row);
 }
 const mainTabs=['jobs','events','grad','calendar','saved','applications','directory'];
-const viewGroups={jobs:['jobs','global','awarded','design','remote','corporate','programs'],applications:['applications','portfolio'],grad:['grad','visa']};
+const viewGroups={jobs:['jobs','global','large','atelier','beyond'],applications:['applications','portfolio'],grad:['grad','visa']};
 const groupLabels={jobs:'전체',applications:'지원 기록',directory:'연락처 전체',grad:'대학원'};
-const groupOf=view=>view==='company'?'jobs':Object.keys(viewGroups).find(group=>viewGroups[group].includes(view))||view;
+const groupOf=view=>['company','awarded','design','remote','corporate','openhouse'].includes(view)?'jobs':view==='programs'?'events':Object.keys(viewGroups).find(group=>viewGroups[group].includes(view))||view;
 const goView=key=>{location.hash=key==='jobs'?'':key;};
 const viewButtons=new Map();
 for(const key of mainTabs){
@@ -2612,7 +2615,7 @@ const companyWebsite=firm=>{
 };
 const companyAward=firm=>employerEvidence[firm]?.award||state.jobs.find(job=>job.firm===firm&&job.award)?.award;
 const hasStudioEvidence=item=>Boolean(item.website||item.award||companyWebsite(item.firm)||companyAward(item.firm));
-const active=()=>state.jobs.filter(job=>isOpen(job)&&isFresh(job)&&(job.program||job.brand||(!isSmallOffice(job)&&inScope(job)&&(organizationOf(job)==='architecture'||designTrackOf(job))&&(job.kind!=='studio'||hasStudioEvidence(job)))));
+const active=()=>state.jobs.filter(job=>isOpen(job)&&isFresh(job)&&(job.program||job.brand||isLargeKR(job)||(!isSmallOffice(job)&&inScope(job)&&(organizationOf(job)==='architecture'||designTrackOf(job))&&(job.kind!=='studio'||hasStudioEvidence(job)))));
 const initialIds=new Set(initial.map(job=>job.id));
 const changeType=job=>{
   if(job.posted===state.today || (!initialIds.has(job.id)&&job.firstSeen===state.today)) return '오늘 등록';
@@ -2621,14 +2624,20 @@ const changeType=job=>{
 const normalize=value=>String(value??'').toLowerCase().normalize('NFKC');
 const mentions=(source,value)=>normalize(source).includes(normalize(value));
 const isPersonal=()=>['saved','applications'].includes(state.view);
+// 국내 대형사: 대형 설계사무소·건설사 (kind 'large' 또는 이름으로 판별)
+const LARGE_KR=/희림|해안종합|정림건축|삼우종합|간삼|건원|디에이그룹|토문|나우동인|창조종합|범건축|무영|원도시|시아플랜|행림|포스코에이앤씨|삼성물산|현대건설|현대엔지니어링|대우건설|DL이앤씨|GS건설|포스코이앤씨|롯데건설|SK에코플랜트|HDC|한화|호반|대방건설|계룡건설|태영건설|우미건설|중흥|반도건설|코오롱글로벌|두산건설|쌍용건설|KCC건설|금호건설|동부건설|서희건설/;
+function isLargeKR(job){return job.country==='KR'&&(job.kind==='large'||LARGE_KR.test(job.firm||''));}
 function baseJobs(view=state.view){
   if(['saved','applications'].includes(view)){
     const live=new Map(state.jobs.map(job=>[job.id,job]));
     return [...state.tracking.values()].filter(record=>view==='saved'?record.saved:record.stage)
       .map(record=>live.get(record.job.id)||record.job);
   }
-  if(view==='global') return active().filter(job=>job.kind==='global'&&organizationOf(job)==='architecture');
+  if(view==='global') return active().filter(job=>organizationOf(job)==='architecture'&&(job.kind==='global'||(job.country!=='KR'&&!['corporate','design'].includes(job.kind))));
   if(view==='awarded') return active().filter(job=>job.country==='KR'&&(job.award||companyAward(job.firm))&&organizationOf(job)==='architecture'&&job.kind!=='large');
+  if(view==='large') return active().filter(isLargeKR);
+  if(view==='atelier') return active().filter(job=>job.country==='KR'&&organizationOf(job)==='architecture'&&!isLargeKR(job)&&!['global','corporate','design'].includes(job.kind));
+  if(view==='beyond') return active().filter(job=>job.kind==='corporate'||designTrackOf(job));
   if(view==='design') return active().filter(designTrackOf);
   if(view==='remote') return active().filter(job=>['remote','hybrid'].includes(job.workMode));
   if(view==='company') return active().filter(job=>job.firm===state.company);
@@ -2679,8 +2688,8 @@ function setView(){
   $('saved-folders').hidden=state.view!=='saved';
   $('region-filter').hidden=false;
   $('country-filter').hidden=false;
-  $('office-filter').hidden=['corporate','global','awarded','design','company'].includes(state.view);
-  $('organization-filter').hidden=['corporate','global','awarded','design','company'].includes(state.view);
+  $('office-filter').hidden=['corporate','global','awarded','design','company','large','atelier','beyond'].includes(state.view);
+  $('organization-filter').hidden=['corporate','global','awarded','design','company','large','atelier','beyond'].includes(state.view);
   $('stage-filter').hidden=state.view!=='applications';
   $('manual-open').hidden=state.view!=='applications';
   $('today-filter').hidden=isPersonal();
