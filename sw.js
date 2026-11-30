@@ -1,7 +1,7 @@
 // 건축 채용 지도 - 오프라인 캐시
 // 항상 인터넷의 최신 파일을 먼저 받고, 연결이 없을 때만 마지막으로 받은 사본을 보여 줍니다.
 // publish.ps1 이 배포할 때마다 아래 버전을 바꿔 새 파일이 바로 반영되게 합니다.
-const CACHE = 'arch-careers-202611301053';
+const CACHE = 'arch-careers-202611301057';
 const CORE = ['./', 'index.html', 'manifest.webmanifest', 'icon-192.png', 'apple-touch-icon.png'];
 
 self.addEventListener('install', (event) => {
@@ -47,8 +47,10 @@ self.addEventListener('notificationclick', (event) => {
 self.addEventListener('fetch', (event) => {
   const request = event.request;
   if (request.method !== 'GET' || new URL(request.url).origin !== self.location.origin) return;
+  // 화면(HTML)과 sw.js 는 브라우저 HTTP 캐시(최대 10분)를 건너뛰고 항상 서버에서 새로 받음
+  const fresh = request.mode === 'navigate' || /\/(index\.html)?$/.test(new URL(request.url).pathname);
   event.respondWith(
-    fetch(request)
+    (fresh ? fetch(request.url, { cache: 'no-cache', credentials: 'same-origin' }) : fetch(request))
       .then((response) => {
         if (response.ok) {
           const copy = response.clone();
