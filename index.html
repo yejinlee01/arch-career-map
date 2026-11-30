@@ -3664,7 +3664,7 @@ $('directory-reset').addEventListener('click',()=>{
 });
 $('open-house-year').addEventListener('change',renderOpenHouse);
 
-const calendarState={day:'',scope:'all',events:new Map(),readVersion:0,error:'',expanded:readLocal('calendar-expanded',false)};
+const calendarState={day:'',scope:'all',events:new Map(),readVersion:0,error:'',expanded:readLocal('calendar-expanded-v2',true)};
 /* ---- 공채 예상 시기(season-data) ---- */
 const seasonData=(()=>{try{return JSON.parse(document.getElementById('season-data').textContent);}catch{return {firms:[]};}})();
 function forecastEvents(){
@@ -3807,7 +3807,7 @@ function renderSeason(){
 }
 function setCalendarExpanded(on){
   calendarState.expanded=on;
-  writeLocal('calendar-expanded',on);
+  writeLocal('calendar-expanded-v2',on);
   $('calendar-expand').setAttribute('aria-pressed',String(on));
   $('calendar-expand').textContent=on?'달력 접기':'공고 펼쳐 보기';
   $('calendar-board').classList.toggle('expanded',on);
