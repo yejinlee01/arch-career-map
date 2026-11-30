@@ -987,11 +987,13 @@ body.dense-list .job .status-col { gap: 6px; }
 /* ---- 앱 화면 2차: 큰 제목 고정 · MY 하위 메뉴 · 펼쳐 보는 공고 카드 · 달력 펼쳐 보기도 달력 모양 ---- */
 .tab-title, .my-subnav { display: none; }
 @media (max-width: 780px) {
-  /* 세부 분류는 가로 스크롤 없이 한 번에: 4열 격자 (이름 위, 개수 아래) */
-  .categories, .event-filters { display: grid !important; grid-template-columns: repeat(4, minmax(0,1fr)); gap: 6px; overflow: visible; scroll-snap-type: none; margin: 0 0 14px !important; padding: 0 !important; }
-  .categories .category { flex-direction: column; justify-content: center; gap: 2px; min-width: 0; min-height: 52px; padding: 6px 2px; border-radius: 14px; font-size: .8rem; font-weight: 600; line-height: 1.2; text-align: center; white-space: nowrap; }
-  .categories .category > span:first-child { max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
-  .categories .category-count { font-size: .7rem; font-weight: 500; }
+  /* 세부 분류는 가로 스크롤 없이 한 번에: 웹과 같은 둥근 알약 모양, 줄바꿈으로 모두 보이게 */
+  .categories, .event-filters { display: flex !important; flex-wrap: wrap !important; justify-content: flex-start !important; gap: 6px; overflow: visible; scroll-snap-type: none; margin: 0 0 14px !important; padding: 0 !important; }
+  .categories .category { flex-direction: row; align-items: center; gap: 4px; min-height: 38px; padding: 7px 11px; border-radius: 980px; font-size: .78rem; letter-spacing: -.01em; font-weight: 600; line-height: 1.2; white-space: nowrap; }
+  .categories .category-count { font-size: .72rem; font-weight: 500; }
+  /* 공고 수·오늘 등록 현황 상자는 분류에 따라 나타났다 사라져 탭 위치를 흔들므로 앱에서는 뺌 */
+  body.has-tabbar .hero .summary { display: none !important; }
+  body.has-tabbar .hero { padding: 6px 0 0; gap: 0; }
   .categories .category-link { color: var(--link); border-style: dashed; }
   /* 공공 인턴십 카드: 화면 밖으로 넘치지 않게 */
   .program-panel { grid-template-columns: minmax(0,1fr); padding: 12px 12px 4px; gap: 10px; }
