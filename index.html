@@ -1097,7 +1097,16 @@ body.dense-list .job .status-col { gap: 6px; }
 #profile-dialog .dialog-head .close { display: inline-flex; width: auto; height: auto; min-width: 0; padding: 6px 4px; font-size: 0; background: none; border-radius: 8px; }
 #profile-dialog .dialog-head .close::after { content: "완료"; font-size: 1rem; font-weight: 600; color: var(--link); }
 /* ---- MY 탭 (웹): 관심 공고·지원 현황·내 서류함 분할 버튼 + 내 프로필 ---- */
-#docs-open, #profile-open { display: none !important; }
+#docs-open { display: none !important; }
+body.has-tabbar #profile-open, .tab-profile { display: none !important; }
+#profile-open { gap: 5px; padding-left: 11px; }
+.account-profile-row { display: none; }
+body.has-tabbar .account-profile-row { display: flex; align-items: center; gap: 12px; width: 100%; margin: 4px 0 14px; padding: 14px 16px; border: 0; border-radius: 16px; background: var(--fill); color: var(--ink); text-align: left; box-shadow: none; }
+.account-profile-row .person-icon { width: 30px; height: 30px; padding: 6px; border-radius: 50%; background: var(--paper); color: var(--link); }
+.account-profile-text { display: grid; gap: 2px; flex: 1; }
+.account-profile-text strong { font-size: 1rem; font-weight: 600; }
+.account-profile-text span { font-size: .78rem; color: var(--quiet); }
+.account-profile-chev { color: var(--faint); font-size: 1.4rem; line-height: 1; }
 .categories.seg-mode:not([hidden]) { display: flex; justify-content: center; align-items: center; flex-wrap: wrap; gap: 10px; }
 .seg-track { display: inline-grid; grid-auto-flow: column; grid-auto-columns: minmax(0,1fr); gap: 2px; padding: 3px; border-radius: 980px; background: var(--seg); }
 .seg-track .category { justify-content: center; border: 0; background: transparent; color: var(--ink); font-weight: 500; padding: 7px 20px; min-height: 36px; border-radius: 980px; box-shadow: none; }
@@ -1471,6 +1480,7 @@ button, .job, .category, .my-chip, .calendar-day, .tag { transition: transform .
 </dialog>
 <dialog id="account-dialog" class="account-dialog" aria-labelledby="account-title">
   <div class="dialog-head"><h2 id="account-title">로그인 · 동기화</h2><button type="button" class="quiet close" aria-label="닫기">×</button></div>
+  <button type="button" class="account-profile-row" id="account-profile"><svg viewBox="0 0 24 24" aria-hidden="true" class="person-icon"><circle cx="12" cy="8.5" r="3.8"/><path d="M4.5 20c1.2-3.6 4-5.4 7.5-5.4s6.3 1.8 7.5 5.4"/></svg><span class="account-profile-text"><strong>내 프로필</strong><span>학력·경험·프로젝트·툴</span></span><span class="account-profile-chev" aria-hidden="true">›</span></button>
   <div id="account-body"></div>
   <ul class="account-what">
     <li>관심 공고·관심 사무소·폴더, 지원 기록, 채용 달력 일정, 내 프로필</li>
@@ -2585,10 +2595,7 @@ function renderCategories(){
   // MY(웹): 관심 공고·지원 현황·내 서류함은 공고 분류와 같은 알약 탭, 끝에 내 프로필
   if(groupKey==='saved'){
     for(const node of nodes) node.querySelector('.category-count')?.remove();
-    const profile=button('','outline my-profile-link',()=>$('profile-open').click());
-    profile.insertAdjacentHTML('afterbegin','<svg viewBox="0 0 24 24" aria-hidden="true" class="person-icon"><circle cx="12" cy="8.5" r="3.8"/><path d="M4.5 20c1.2-3.6 4-5.4 7.5-5.4s6.3 1.8 7.5 5.4"/></svg>');
-    profile.append(element('span','내 프로필'));
-    host.replaceChildren(...nodes,profile);
+    host.replaceChildren(...nodes);
     return;
   }
   host.replaceChildren(...nodes);
@@ -2860,6 +2867,8 @@ function fillProfile(){
   for(const item of form.elements.workRights.options) item.selected=(current.workRights||[]).includes(item.value);
 }
 $('profile-open').addEventListener('click',()=>{fillProfile();$('save-status').textContent='';profileDialog.showModal();});
+$('profile-open').insertAdjacentHTML('afterbegin','<svg viewBox="0 0 24 24" aria-hidden="true" class="person-icon"><circle cx="12" cy="8.5" r="3.8"/><path d="M4.5 20c1.2-3.6 4-5.4 7.5-5.4s6.3 1.8 7.5 5.4"/></svg>');
+$('account-profile').addEventListener('click',()=>{$('account-dialog').close();$('profile-open').click();});
 $('sources-open').addEventListener('click',()=>sourcesDialog.showModal());
 for(const dialog of [profileDialog,sourcesDialog]) dialog.querySelector('.close').addEventListener('click',()=>dialog.close());
 form.addEventListener('submit',async event=>{
