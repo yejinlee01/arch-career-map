@@ -1079,6 +1079,14 @@ body.dense-list .job .status-col { gap: 6px; }
 #profile-dialog .dialog-head { border-bottom: .5px solid var(--hair); padding-bottom: 12px; margin-bottom: 12px; }
 #profile-dialog .dialog-head .close { display: inline-flex; width: auto; height: auto; min-width: 0; padding: 6px 4px; font-size: 0; background: none; border-radius: 8px; }
 #profile-dialog .dialog-head .close::after { content: "완료"; font-size: 1rem; font-weight: 600; color: var(--link); }
+/* 앱 > 해외 진출 > 대학원 카드: '내 포트폴리오로 확인'은 빼고 나머지 버튼을 한 줄로 */
+@media (max-width: 780px) {
+  #grad-list .grad-portfolio-check { display: none; }
+  #grad-list .happen-actions { flex-wrap: nowrap; gap: 3px; overflow-x: auto; scrollbar-width: none; }
+  #grad-list .happen-actions::-webkit-scrollbar { display: none; }
+  #grad-list .happen-actions > * { flex-shrink: 0; min-height: 36px; padding: 6px 9px; font-size: .74rem; letter-spacing: -.01em; white-space: nowrap; }
+  #grad-list .happen-actions .save { min-width: 30px; padding-inline: 4px; }
+}
 /* 행사·지원 > 공공 인턴십: 다른 행사 카드와 같은 흰 카드 */
 .program-inline { padding: 0; gap: 14px; }
 .program-inline .program-card { background: var(--paper); box-shadow: var(--shadow); border-radius: 22px; }
@@ -5144,15 +5152,15 @@ function gradCard(item){
   star.setAttribute('aria-pressed',String(gradStars.has(id)));
   star.setAttribute('aria-label',gradStars.has(id)?'관심 학교 해제':'관심 학교로 저장');
   actions.append(star,link(item.url||item.source,'입학 안내','source'));
-  const visaBtn=visaLink(item.country,'🛂 유학·취업 비자');
+  const visaBtn=visaLink(item.country,'🛂 비자');
   if(visaBtn) actions.append(visaBtn);
   const limits=detectPortfolioLimits('portfolio '+(item.portfolio||''));
-  if(limits) actions.append(button('내 포트폴리오로 확인','outline',()=>{
+  if(limits) actions.append(button('내 포트폴리오로 확인','outline grad-portfolio-check',()=>{
     $('limit-mb').value=limits.mb||'';$('limit-pages').value=limits.pages||'';
     writeLocal('portfolio-limits',limits);docState.filter='portfolio';writeLocal('doc-filter','portfolio');goView('portfolio');
   }));
   if(item.deadline&&!passed){
-    actions.append(button('내 일정에 추가','outline',()=>{
+    actions.append(button('일정 추가','outline',()=>{
       openCalendarEvent(null,null,item.deadline);
       const f=$('calendar-form').elements;f.title.value='[원서 마감] '+item.school+' '+(item.degree||item.program||'');f.kind.value='preparation';f.note.value=[item.program,item.url].filter(Boolean).join('\n');
     }));
