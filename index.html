@@ -1145,8 +1145,15 @@ body.has-tabbar .account-profile-row { display: flex; align-items: center; gap: 
 /* 행사·지원 > 공공 인턴십: 다른 행사 카드와 같은 흰 카드 */
 .program-inline { padding: 0; gap: 14px; }
 .program-inline .program-card { background: var(--paper); box-shadow: var(--shadow); border-radius: 22px; }
-/* 포트폴리오 요건 확인: 포트폴리오 칸 안의 회색 상자 */
-.doc-section .portfolio-check { margin: 4px 0 14px; box-shadow: none; background: var(--fill); border-radius: 16px; }
+/* 포트폴리오 요건 확인: 서류함의 다른 카드(.doc-empty)와 같은 흰 카드 — 그림자 있고 테두리 없음 */
+.doc-section .portfolio-check { margin: 4px 0 14px; background: var(--paper); box-shadow: var(--shadow); border: 0; border-radius: 20px; }
+/* 내 프로필 맨 위: 로그인한 계정 (이름·동기화 상태·로그아웃) */
+.profile-account { display: flex; align-items: center; flex-wrap: wrap; gap: 10px 14px; margin: 0 0 14px; padding: 12px 14px; background: var(--fill); border-radius: 16px; }
+.profile-account[hidden] { display: none; }
+.profile-account .account-who { flex: 1 1 220px; margin: 0; }
+.profile-account .account-state { margin: 0 !important; }
+.profile-account .account-actions { display: flex; gap: 8px; margin: 0; padding: 0; border: 0; }
+.profile-account .account-actions button { min-height: 32px; padding: 6px 12px; font-size: .82rem; }
 button, .job, .category, .my-chip, .calendar-day, .tag { transition: transform .18s var(--ease-ios), background-color .2s ease, color .2s ease, border-color .2s ease, box-shadow .2s ease; }
 @media (hover: none) {
   button:active, .category:active, .my-chip:active, .calendar-day:active { transform: scale(.96); }
@@ -1560,6 +1567,7 @@ button, .job, .category, .my-chip, .calendar-day, .tag { transition: transform .
 </dialog>
 <dialog id="profile-dialog" aria-labelledby="profile-title">
   <div class="dialog-head"><h2 id="profile-title">내 프로필</h2><button type="button" class="quiet close" aria-label="닫기">×</button></div>
+  <div id="profile-account" class="profile-account" hidden></div>
   <p>학력과 프로젝트를 입력하면 공고의 명시 요건과 비교할 수 있습니다. 이 파일에서 수정한 프로필은 현재 브라우저에 저장됩니다. 다른 기기로 가져갈 때는 내 기록 포함 저장을 사용하세요.</p>
   <form id="profile-form">
     <div class="profile-grid">
@@ -5569,7 +5577,32 @@ async function applyRemote(){
   writeMeta(meta);
   location.reload();
 }
+// 내 프로필 맨 위에 로그인한 계정 정보를 보여 줌 (이름을 누르면 바로 프로필이 열리므로)
+function renderProfileAccount(){
+  const box=document.getElementById('profile-account');
+  if(!box) return;
+  const user=sync.user;
+  box.replaceChildren();
+  box.hidden=!user;
+  if(!user) return;
+  const btn=(text,cls,action)=>{const node=document.createElement('button');node.type='button';node.className=cls;node.textContent=text;node.addEventListener('click',action);return node;};
+  const who=document.createElement('div');who.className='account-who';
+  const big=document.createElement('span');big.className='account-avatar big';big.textContent=((user.displayName||user.email||'?').trim()[0]||'?').toUpperCase();
+  const text=document.createElement('div');
+  const name=document.createElement('strong');name.textContent=user.displayName||'내 계정';
+  const mail=document.createElement('span');mail.textContent=user.email||'';
+  const when=sync.lastSync?new Date(sync.lastSync).toLocaleString('ko-KR',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'}):'';
+  const state=document.createElement('span');state.className=sync.error?'account-error':'account-state';
+  state.textContent=sync.error||(sync.dirty.size?'바뀐 기록을 올리는 중…':sync.pendingRemote?'다른 기기에서 바뀐 기록이 있어요.':'동기화됨'+(when?' · '+when:''));
+  text.append(name,mail,state);who.append(big,text);
+  const row=document.createElement('div');row.className='account-actions';
+  if(sync.pendingRemote) row.append(btn('다른 기기 기록 가져오기','outline',applyRemote));
+  row.append(btn('지금 동기화','outline',async()=>{for(const n of localNames()) sync.dirty.add(n);await pushDirty();}));
+  row.append(btn('로그아웃','quiet danger',async()=>{await sync.api.signOut(sync.auth);}));
+  box.append(who,row);
+}
 function renderAccount(){
+  renderProfileAccount();
   const user=sync.user;
   ui.label.textContent=user?(user.displayName||user.email||'내 계정').split(' ')[0]:'로그인';
   ui.avatar.textContent=user?((user.displayName||user.email||'?').trim()[0]||'?').toUpperCase():'';
@@ -5621,7 +5654,13 @@ async function signIn(){
     renderAccount();
   }
 }
-$('account-open').addEventListener('click',()=>{renderAccount();ui.dialog.showModal();});
+// 로그인한 상태에서 이름을 누르면 내 프로필, 아니면 로그인 창
+$('account-open').addEventListener('click',()=>{
+  renderAccount();
+  const open=document.getElementById('profile-open');
+  if(sync.user&&open){open.click();return;}
+  ui.dialog.showModal();
+});
 ui.dialog.querySelector('.close').addEventListener('click',()=>ui.dialog.close());
 renderAccount();
 if(cfg){
