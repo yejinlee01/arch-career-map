@@ -608,6 +608,10 @@ form { display: grid; gap: 14px; }
 .grad-guide-head p { margin-top: 6px; color: var(--quiet); font-size: .82rem; line-height: 1.6; max-width: 720px; }
 .grad-guide-head strong { color: var(--ink); }
 .grad-filters { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 16px; }
+/* 과정 고르기 카드: 필터 + 검색을 한 흰 카드에, 스크롤하면 카드 아래쪽(필터·검색)이 위에 고정 */
+.sticky-guide { position: sticky; z-index: 6; }
+.guide-search { margin-top: 12px; }
+.guide-search input[type="search"][id] { width: 100%; background-color: var(--fill); border-color: transparent; }
 .grad-filters input[type="search"] { width: 220px; min-height: 36px; padding-block: 6px; border-radius: 980px; font-size: .8rem; }
 .grad-filters select { width: auto; min-height: 36px; padding-block: 6px; border-radius: 980px; font-size: .8rem; }
 .grad-list { display: grid; gap: 12px; }
@@ -5865,9 +5869,38 @@ if(cfg){
     bar.append(wrap);
     if(where==='after') target.after(bar); else target.before(bar);
   };
-  make('grad-search','#grad-board .grad-guide','after');
-  make('visa-search','#visa-board .grad-guide','after');
   make('directory-search','#directory-board .directory-filters','before');
+  // 대학원·비자: 검색창을 '과정 고르기' 흰 카드 안(필터 아래)에 두고, 카드 전체를 고정.
+  // 위쪽 설명은 스크롤되어 사라지고 웹은 필터+검색, 앱은 검색 줄만 위에 남음
+  const guides=[];
+  for(const [inputId,board] of [['grad-search','#grad-board'],['visa-search','#visa-board']]){
+    const input=document.getElementById(inputId);
+    const card=document.querySelector(board+' .grad-guide');
+    const filters=card?.querySelector('.grad-filters');
+    if(!input||!card||!filters) continue;
+    const row=document.createElement('div');
+    row.className='guide-search';
+    row.append(input);
+    filters.after(row);
+    card.classList.add('sticky-guide');
+    guides.push({card,filters,row});
+  }
+  const placeGuides=()=>{
+    const topH=parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--top-h'))||57;
+    const phone=matchMedia('(max-width: 780px)').matches;
+    for(const {card,filters,row} of guides){
+      if(!card.offsetParent) continue;
+      const pad=parseFloat(getComputedStyle(card).paddingTop)||0;
+      const anchor=phone?row:filters;
+      // 필터(또는 검색 줄) 바로 위의 빈 여백만 남기고 설명 문단은 머리말 뒤로 숨김
+      const gap=Math.min(parseFloat(getComputedStyle(anchor).marginTop)||0,12);
+      card.style.top=(topH-(anchor.offsetTop-gap))+'px';
+    }
+  };
+  addEventListener('resize',placeGuides,{passive:true});
+  addEventListener('hashchange',()=>requestAnimationFrame(placeGuides));
+  new ResizeObserver(placeGuides).observe(document.body);
+  placeGuides();
 })();
 /* ---- 앱 필터 시트: 손잡이(위쪽)를 아래로 끌어내리거나 바깥 어두운 곳을 누르면 닫힘 ---- */
 (function filterSheetGesture(){
