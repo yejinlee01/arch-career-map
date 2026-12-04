@@ -1154,6 +1154,41 @@ body.has-tabbar .account-profile-row { display: flex; align-items: center; gap: 
 .profile-account .account-state { margin: 0 !important; }
 .profile-account .account-actions { display: flex; gap: 8px; margin: 0; padding: 0; border: 0; }
 .profile-account .account-actions button { min-height: 32px; padding: 6px 12px; font-size: .82rem; }
+/* 사이트 통계: 숫자 타일은 첫 화면 요약(.summary)과 같은 카드, 나머지는 .board 카드 */
+#stats-board { margin-bottom: 64px; }
+.stats-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 14px; }
+.stats-head .update-stamp { margin: 0 4px; }
+.stats-kpis { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 14px; margin-bottom: 20px; }
+.stats-kpis div { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 22px 14px 18px; background: var(--paper); border-radius: 22px; box-shadow: var(--shadow); }
+.stats-kpis strong { font-family: var(--font-display); font-size: 2.1rem; font-weight: 700; white-space: nowrap; letter-spacing: -.03em; line-height: 1.1; font-variant-numeric: tabular-nums; }
+.stats-kpis span { color: var(--quiet); font-size: .74rem; font-weight: 500; white-space: nowrap; }
+.stats-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; }
+.stats-card { position: relative; margin-bottom: 0; padding: 22px 24px 20px; }
+.stats-wide { grid-column: 1 / -1; }
+.stats-card h2 { margin-bottom: 12px; font-family: var(--font-display); font-size: 1.05rem; font-weight: 700; letter-spacing: -.02em; }
+.stats-none { color: var(--quiet); font-size: .82rem; line-height: 1.55; }
+.stats-rank { display: grid; gap: 2px; margin: 0; padding: 0; list-style: none; counter-reset: rank; }
+.stats-rank li { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(48px, 1fr) auto; align-items: center; gap: 12px; padding: 7px 0; font-size: .82rem; counter-increment: rank; }
+.stats-name { overflow: hidden; color: var(--ink); text-overflow: ellipsis; white-space: nowrap; }
+.stats-name::before { content: counter(rank) ". "; color: var(--faint); font-variant-numeric: tabular-nums; }
+.stats-bar { height: 8px; overflow: hidden; background: var(--fill); border-radius: 4px; }
+.stats-bar i { display: block; height: 100%; background: var(--blue); border-radius: 4px; }
+.stats-value { min-width: 2.5em; color: var(--quiet); text-align: right; font-variant-numeric: tabular-nums; }
+.stats-chart { display: block; width: 100%; height: auto; overflow: visible; }
+.stats-col { fill: var(--blue); }
+.stats-col.on { fill: var(--blue-hover); }
+.stats-hit { fill: transparent; cursor: default; }
+.stats-axis { stroke: var(--line); stroke-width: 1; }
+.stats-label { fill: var(--faint); font-size: 11px; font-variant-numeric: tabular-nums; }
+.stats-tip { position: absolute; z-index: 3; padding: 6px 10px; background: var(--ink); color: var(--paper); border-radius: 8px; font-size: .74rem; white-space: nowrap; pointer-events: none; }
+.stats-tip[hidden] { display: none; }
+@media (max-width: 780px) {
+  .stats-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .stats-kpis div:last-child { grid-column: 1 / -1; }
+  .stats-kpis strong { font-size: 1.7rem; }
+  .stats-grid { grid-template-columns: 1fr; gap: 14px; }
+  .stats-card { padding: 18px 16px; }
+}
 button, .job, .category, .my-chip, .calendar-day, .tag { transition: transform .18s var(--ease-ios), background-color .2s ease, color .2s ease, border-color .2s ease, box-shadow .2s ease; }
 @media (hover: none) {
   button:active, .category:active, .my-chip:active, .calendar-day:active { transform: scale(.96); }
@@ -1307,6 +1342,13 @@ button, .job, .category, .my-chip, .calendar-day, .tag { transition: transform .
     </div>
     <div id="grad-list" class="grad-list"></div>
     <p class="board-note">마감일·학비·요건은 각 학교 입학처에서 확인한 내용이에요. ‘예상’ 표시는 작년 일정 기준이라 바뀔 수 있으니 지원 전에 꼭 원문을 확인하세요.</p>
+  </section>
+  <section id="stats-board" aria-label="사이트 통계" hidden>
+    <div class="stats-head">
+      <p class="update-stamp" id="stats-updated">휴대폰 사이트(github.io) 방문만 세요. 이름·이메일 같은 개인정보는 모으지 않아요.</p>
+      <div class="preset-row" role="group" aria-label="기간"><button type="button" class="preset" data-stats-range="7" aria-pressed="false">최근 7일</button><button type="button" class="preset" data-stats-range="30" aria-pressed="true">최근 30일</button></div>
+    </div>
+    <div id="stats-content"></div>
   </section>
   <section id="visa-board" aria-label="해외 인턴·취업·유학 비자" hidden>
     <div class="board grad-guide">
@@ -2331,6 +2373,9 @@ const $=id=>document.getElementById(id);
   }
 })();
 const els=Object.fromEntries(['search','today','sort','jobs'].map(id=>[id,$(id)]));
+// 사이트 통계: 로그인 모듈이 뜨기 전에 생긴 기록은 잠시 모아 두었다가 넘겨줌
+window.__statQ=window.__statQ||[];
+window.siteStat=window.siteStat||((kind,key)=>{if(key) window.__statQ.push([kind,String(key)]);});
 const views={
   jobs:['채용 공고','건축설계 채용','서울·경기, 일본, 유럽, 미국의 인턴과 신입 공고'],
   global:['해외 설계사무소','해외 설계사무소 채용','해외 건축사사무소와 한국 지사의 인턴·신입 공고'],
@@ -2348,6 +2393,7 @@ const views={
   directory:['사무소 연락처','사무소 연락처','공개 채용 공고와 별개로 문의하거나 수시 지원할 수 있는 사무소'],
   portfolio:['내 서류함','내 서류함','이력서·자기소개서·포트폴리오를 버전별로 모아 관리해요.'],
   programs:['공공 인턴십','공공 지원 인턴십','KIDP 디자인 인턴십(청년연계 K디자인 파워업)과 건축설계 인재육성사업 같은 공공 지원 인턴십'],  events:['행사·지원','건축 행사·지원','전시·강연·공모전부터 정부·공공 지원사업까지, 매일 업데이트해 모아 보여 드려요.'],
+  stats:['사이트 통계','사이트 통계','방문자·많이 본 사무소·검색·공고 클릭을 한눈에 (관리자 전용)'],
   visa:['비자','해외 인턴·취업·유학 비자','해외 인턴·취업·유학·워킹홀리데이에 쓸 수 있는 나라별 비자'],
   grad:['해외 진출','해외 건축대학원','해외 건축대학원의 원서 마감·지원 요건·학비를 한눈에']
 };
@@ -2793,7 +2839,12 @@ function setView(){
   $('directory-board').hidden=state.view!=='directory';
   $('open-house-board').hidden=state.view!=='openhouse';
   $('calendar-board').hidden=state.view!=='calendar';
-  $('jobs-layout').hidden=['directory','calendar','openhouse','portfolio','events','grad','visa'].includes(state.view);
+  $('jobs-layout').hidden=['directory','calendar','openhouse','portfolio','events','grad','visa','stats'].includes(state.view);
+  $('stats-board').hidden=state.view!=='stats';
+  if(state.view==='stats') window.renderSiteStats?.();
+  // 사이트 통계: 많이 본 화면·사무소 (익명 집계)
+  window.siteStat?.('views',state.view);
+  if(state.company) window.siteStat?.('offices',state.company);
   $('grad-board').hidden=state.view!=='grad';
   $('visa-board').hidden=state.view!=='visa';
   $('portfolio-board').hidden=state.view!=='portfolio';
@@ -2929,6 +2980,8 @@ function postingTitle(job,label=job.title){
 
 async function openPosting(job){
   const request=++postingRequest;
+  window.siteStat?.('jobClicks',[job?.firm,job?.title].filter(Boolean).join(' · '));
+  window.siteStat?.('offices',job?.firm);
   if(job?.id){
     recentJobs=[{id:job.id,firm:job.firm,title:job.title},...recentJobs.filter(item=>item.id!==job.id)].slice(0,8);
     writeLocal('recent',recentJobs);
@@ -5418,7 +5471,7 @@ window.addEventListener('hashchange',setView);
 window.addEventListener('focus',()=>{sync();syncTracking();if(state.view==='calendar') syncCalendar();if(!profileDialog.open) loadProfile();});
 window.setInterval(()=>{if(!document.hidden&&state.view==='calendar'&&!calendarState.day) renderCalendar();},60000);
 </script>
-<script type="application/json" id="firebase-config">{"apiKey":"AIzaSyChGGRGcn7hQagX9ia4PfnQ8sgShBj38l4","authDomain":"architecture-careers-c10db.firebaseapp.com","projectId":"architecture-careers-c10db","storageBucket":"architecture-careers-c10db.firebasestorage.app","messagingSenderId":"666979042973","appId":"1:666979042973:web:bbde05948c07845431f674"}</script>
+<script type="application/json" id="firebase-config">{"apiKey":"AIzaSyChGGRGcn7hQagX9ia4PfnQ8sgShBj38l4","authDomain":"architecture-careers-c10db.firebaseapp.com","projectId":"architecture-careers-c10db","storageBucket":"architecture-careers-c10db.firebasestorage.app","messagingSenderId":"666979042973","appId":"1:666979042973:web:bbde05948c07845431f674","measurementId":"G-6DHQ7XNNW3"}</script>
 <script type="module">
 /* ---- 로그인(Google) + 웹·앱 동기화 (Firebase Auth + Firestore) ----
    - firebase-config 블록에 Firebase 웹 앱 설정을 넣으면 켜집니다 (설정값은 공개돼도 괜찮고, 보안은 Firestore 규칙이 맡아요).
@@ -5596,6 +5649,7 @@ function renderProfileAccount(){
   state.textContent=sync.error||(sync.dirty.size?'바뀐 기록을 올리는 중…':sync.pendingRemote?'다른 기기에서 바뀐 기록이 있어요.':'동기화됨'+(when?' · '+when:''));
   text.append(name,mail,state);who.append(big,text);
   const row=document.createElement('div');row.className='account-actions';
+  if(user.uid===OWNER_UID) row.append(btn('사이트 통계','outline',()=>{document.getElementById('profile-dialog')?.close();location.hash='stats';}));
   if(sync.pendingRemote) row.append(btn('다른 기기 기록 가져오기','outline',applyRemote));
   row.append(btn('지금 동기화','outline',async()=>{for(const n of localNames()) sync.dirty.add(n);await pushDirty();}));
   row.append(btn('로그아웃','quiet danger',async()=>{await sync.api.signOut(sync.auth);}));
@@ -5663,6 +5717,190 @@ $('account-open').addEventListener('click',()=>{
 });
 ui.dialog.querySelector('.close').addEventListener('click',()=>ui.dialog.close());
 renderAccount();
+
+/* ---- 사이트 통계 ----
+   기록: 날마다 문서 하나(stats_days/YYYY-MM-DD)에 숫자만 더해요. 방문자는 기기마다 만든 무작위 번호로만 구분하고,
+   이름·이메일·IP는 저장하지 않아요. 휴대폰 사이트(github.io)에서만 세고, 관리자 기기와 내 컴퓨터(localhost)는 빼요.
+   보기: MY > 사이트 통계 (관리자 계정만, Firestore 규칙으로도 막혀 있어요). */
+const OWNER_UID='FagASPM7AmhY7X5oIzVOLIGshdF2';
+const STAT_KINDS=['offices','regions','searches','jobClicks','views'];
+const kstDay=(back=0)=>new Date(Date.now()+9*36e5-back*864e5).toISOString().slice(0,10);
+function statLS(key,value){try{if(value===undefined) return localStorage.getItem(key);localStorage.setItem(key,value);}catch{}return null;}
+let statStore=null,statDb=null,statRange=30;
+function setupStats(store,db){
+  statStore=store;statDb=db;
+  const pending={};
+  const testRun=new URLSearchParams(location.search).has('stats-test');
+  const counting=()=>(location.hostname.endsWith('github.io')||testRun)&&statLS('acs-owner')!=='1';
+  window.siteStat=(kind,key)=>{
+    key=String(key||'').replace(/\s+/g,' ').trim().slice(0,100);
+    if(!key||!STAT_KINDS.includes(kind)) return;
+    (pending[kind]??={})[key]=(pending[kind][key]||0)+1;
+  };
+  for(const [kind,key] of window.__statQ||[]) window.siteStat(kind,key);
+  window.__statQ=[];
+  // 방문자: 기기마다 무작위 번호 하나, 하루에 한 번만 셈
+  let vid=statLS('acs-visitor');
+  if(!vid){vid=(crypto.randomUUID?.()||Math.random().toString(36).slice(2)+Date.now().toString(36)).replace(/-/g,'');statLS('acs-visitor',vid);}
+  const today=kstDay();
+  const first=statLS('acs-first-day')||(statLS('acs-first-day',today),today);
+  const mobile=matchMedia('(pointer: coarse)').matches||/Mobi|Android|iPhone|iPad/i.test(navigator.userAgent);
+  let visit=statLS('acs-visit-day')===today?null:{vid,device:mobile?'mobile':'pc',returning:first<today};
+  let flushing=false;
+  async function flush(){
+    if(flushing) return;
+    if(!counting()){for(const kind in pending) delete pending[kind];return;}
+    const kinds=Object.keys(pending);
+    if(!kinds.length&&!visit) return;
+    const data={},sent=visit;
+    for(const kind of kinds){
+      data[kind]={};
+      for(const [key,n] of Object.entries(pending[kind])) data[kind][key]=store.increment(n);
+      delete pending[kind];
+    }
+    if(sent){
+      data.visitors={[sent.vid]:true};
+      data.device={[sent.device]:store.increment(1)};
+      data[sent.returning?'returningVisitors':'newVisitors']=store.increment(1);
+    }
+    flushing=true;
+    try{
+      await store.setDoc(store.doc(db,'stats_days',kstDay()),data,{merge:true});
+      if(sent){statLS('acs-visit-day',today);visit=null;}
+    }catch(error){console.warn('[stats] 기록 실패',error?.code);}
+    finally{flushing=false;}
+  }
+  setTimeout(flush,3000);
+  setInterval(flush,30000);
+  addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden') flush();});
+  // 지역 필터를 고르면 그 지역을 셈 (채용 공고·사무소 연락처의 지역·국가 필터)
+  document.addEventListener('change',event=>{
+    const input=event.target;
+    if(!(input instanceof HTMLInputElement)||input.type!=='checkbox'||!input.checked) return;
+    if(!input.closest('#region-filter,#country-filter,#dir-region-filter,#dir-country-filter')) return;
+    window.siteStat('regions',input.closest('label')?.querySelector('span')?.textContent);
+  });
+  // 검색어: 입력을 멈추고 1.5초 뒤에 한 번 셈
+  let typing;
+  document.addEventListener('input',event=>{
+    const input=event.target;
+    if(!(input instanceof HTMLInputElement)||input.type!=='search') return;
+    clearTimeout(typing);
+    typing=setTimeout(()=>{const term=input.value.trim().toLowerCase();if(term.length>=2) window.siteStat('searches',term);},1500);
+  });
+}
+const statNumber=n=>Number(n||0).toLocaleString('ko-KR');
+const statPercent=(part,total)=>total?Math.round(part/total*100)+'%':'–';
+function statTop(docs,kind,limit=10){
+  const sum=new Map();
+  for(const doc of docs) for(const [key,n] of Object.entries(doc[kind]||{})) sum.set(key,(sum.get(key)||0)+Number(n||0));
+  return [...sum].sort((a,b)=>b[1]-a[1]).slice(0,limit);
+}
+function statCard(title,rows,empty,format=key=>key){
+  const card=document.createElement('section');card.className='board stats-card';
+  const head=document.createElement('h2');head.textContent=title;card.append(head);
+  if(!rows.length){const p=document.createElement('p');p.className='stats-none';p.textContent=empty;card.append(p);return card;}
+  const max=rows[0][1]||1;
+  const list=document.createElement('ol');list.className='stats-rank';
+  for(const [key,n] of rows){
+    const li=document.createElement('li');
+    const name=document.createElement('span');name.className='stats-name';name.textContent=format(key);name.title=format(key);
+    const bar=document.createElement('span');bar.className='stats-bar';
+    const fill=document.createElement('i');fill.style.width=Math.max(4,n/max*100)+'%';bar.append(fill);
+    const value=document.createElement('span');value.className='stats-value';value.textContent=statNumber(n);
+    li.append(name,bar,value);list.append(li);
+  }
+  card.append(list);
+  return card;
+}
+function statDaily(byDay,days){
+  const card=document.createElement('section');card.className='board stats-card stats-wide';
+  const head=document.createElement('h2');head.textContent='날마다 방문자 수';card.append(head);
+  const series=[];
+  for(let back=days-1;back>=0;back--){const day=kstDay(back);series.push([day,Object.keys(byDay.get(day)?.visitors||{}).length]);}
+  const max=Math.max(1,...series.map(item=>item[1]));
+  const W=640,H=170,top=14,bottom=24,gap=2,bw=(W-gap*(days-1))/days;
+  const ns='http://www.w3.org/2000/svg';
+  const svg=document.createElementNS(ns,'svg');svg.setAttribute('viewBox',`0 0 ${W} ${H}`);svg.setAttribute('class','stats-chart');svg.setAttribute('role','img');
+  svg.setAttribute('aria-label','최근 '+days+'일 날마다 방문자 수, 가장 많은 날 '+max+'명');
+  const tip=document.createElement('div');tip.className='stats-tip';tip.hidden=true;
+  const base=document.createElementNS(ns,'line');
+  base.setAttribute('x1',0);base.setAttribute('x2',W);base.setAttribute('y1',H-bottom);base.setAttribute('y2',H-bottom);base.setAttribute('class','stats-axis');svg.append(base);
+  series.forEach(([day,n],i)=>{
+    const x=i*(bw+gap),h=n?Math.max(3,(H-top-bottom)*n/max):0;
+    const hit=document.createElementNS(ns,'rect');
+    hit.setAttribute('x',x);hit.setAttribute('y',top);hit.setAttribute('width',bw);hit.setAttribute('height',H-top-bottom);hit.setAttribute('class','stats-hit');
+    const bar=document.createElementNS(ns,'rect');
+    bar.setAttribute('x',x);bar.setAttribute('y',H-bottom-h);bar.setAttribute('width',bw);bar.setAttribute('height',h);bar.setAttribute('rx',Math.min(4,bw/2));bar.setAttribute('class','stats-col');
+    const show=event=>{
+      tip.textContent=Number(day.slice(5,7))+'월 '+Number(day.slice(8))+'일 · 방문자 '+statNumber(n)+'명';tip.hidden=false;
+      const box=card.getBoundingClientRect(),point=event.touches?.[0]||event;
+      tip.style.left=Math.min(box.width-150,Math.max(8,point.clientX-box.left-60))+'px';
+      tip.style.top=Math.max(8,point.clientY-box.top-40)+'px';
+      bar.classList.add('on');
+    };
+    const hide=()=>{tip.hidden=true;bar.classList.remove('on');};
+    for(const target of [hit,bar]){target.addEventListener('pointerenter',show);target.addEventListener('pointermove',show);target.addEventListener('pointerleave',hide);}
+    svg.append(bar,hit);
+    if(i===0||i===days-1||(days>7&&i===Math.floor(days/2))){
+      const label=document.createElementNS(ns,'text');
+      label.setAttribute('x',i===days-1?W:i===0?0:x+bw/2);label.setAttribute('y',H-6);
+      label.setAttribute('text-anchor',i===days-1?'end':i===0?'start':'middle');label.setAttribute('class','stats-label');
+      label.textContent=Number(day.slice(5,7))+'.'+Number(day.slice(8));svg.append(label);
+    }
+  });
+  const peak=document.createElementNS(ns,'text');
+  peak.setAttribute('x',0);peak.setAttribute('y',10);peak.setAttribute('class','stats-label');peak.textContent='최고 '+statNumber(max)+'명';svg.append(peak);
+  card.append(svg,tip);
+  return card;
+}
+async function renderSiteStats(){
+  const box=document.getElementById('stats-content');
+  if(!box) return;
+  for(const b of document.querySelectorAll('[data-stats-range]')) b.setAttribute('aria-pressed',String(Number(b.dataset.statsRange)===statRange));
+  const note=(text)=>{const card=document.createElement('div');card.className='board stats-card';const p=document.createElement('p');p.className='stats-none';p.textContent=text;card.append(p);box.replaceChildren(card);};
+  if(!sync.user){note('사이트 통계는 사이트 관리자 계정으로 로그인해야 볼 수 있어요. 오른쪽 위에서 로그인해 주세요.');return;}
+  if(sync.user.uid!==OWNER_UID){note('사이트 통계는 사이트 관리자만 볼 수 있어요.');return;}
+  if(!statStore){note('통계를 불러오는 중…');return;}
+  if(!box.childElementCount) note('통계를 불러오는 중…');
+  let docs=[];
+  try{
+    const snap=await statStore.getDocs(statStore.query(statStore.collection(statDb,'stats_days'),statStore.where(statStore.documentId(),'>=',kstDay(29))));
+    docs=snap.docs.map(d=>({day:d.id,...d.data()}));
+  }catch(error){note('통계를 불러오지 못했어요. ('+(error?.code||'연결 오류')+')');return;}
+  const byDay=new Map(docs.map(d=>[d.day,d]));
+  const inRange=docs.filter(d=>d.day>=kstDay(statRange-1));
+  const unique=back=>{const ids=new Set();for(let i=0;i<back;i++) for(const id of Object.keys(byDay.get(kstDay(i))?.visitors||{})) ids.add(id);return ids.size;};
+  const sum=(list,field)=>list.reduce((total,d)=>total+Number(d[field]||0),0);
+  const deviceSum=key=>inRange.reduce((total,d)=>total+Number(d.device?.[key]||0),0);
+  const mobile=deviceSum('mobile'),pc=deviceSum('pc');
+  const returning=sum(inRange,'returningVisitors'),fresh=sum(inRange,'newVisitors');
+  const kpis=document.createElement('div');kpis.className='stats-kpis';
+  for(const [value,label] of [[statNumber(unique(1)),'오늘 방문자 (DAU)'],[statNumber(unique(7)),'최근 7일 (WAU)'],[statNumber(unique(30)),'최근 30일 (MAU)'],[statPercent(returning,returning+fresh),'재방문율'],[statPercent(mobile,mobile+pc),'모바일 비율']]){
+    const tile=document.createElement('div');
+    const strong=document.createElement('strong');strong.textContent=value;
+    const span=document.createElement('span');span.textContent=label;
+    tile.append(strong,span);kpis.append(tile);
+  }
+  const grid=document.createElement('div');grid.className='stats-grid';
+  const viewName=key=>(typeof views!=='undefined'&&views[key]?.[0])||key;
+  grid.append(
+    statDaily(byDay,statRange),
+    statCard('기기',[['모바일',mobile],['PC',pc]].filter(r=>r[1]).sort((a,b)=>b[1]-a[1]),'아직 방문 기록이 없어요.'),
+    statCard('새 방문 · 재방문',[['재방문',returning],['처음 방문',fresh]].filter(r=>r[1]).sort((a,b)=>b[1]-a[1]),'아직 방문 기록이 없어요.'),
+    statCard('많이 본 건축사사무소',statTop(inRange,'offices'),'아직 사무소를 본 기록이 없어요.'),
+    statCard('채용 공고 클릭',statTop(inRange,'jobClicks'),'아직 공고를 연 기록이 없어요.'),
+    statCard('많이 고른 지역',statTop(inRange,'regions'),'아직 지역 필터를 고른 기록이 없어요.'),
+    statCard('많이 검색한 말',statTop(inRange,'searches'),'아직 검색 기록이 없어요.'),
+    statCard('많이 본 화면',statTop(inRange,'views'),'아직 기록이 없어요.',viewName)
+  );
+  box.replaceChildren(kpis,grid);
+  const stamp=document.getElementById('stats-updated');
+  if(stamp) stamp.textContent='방금 불러옴 · 휴대폰 사이트(github.io) 방문만 세요. 이름·이메일 같은 개인정보는 모으지 않아요.';
+}
+window.renderSiteStats=renderSiteStats;
+for(const b of document.querySelectorAll('[data-stats-range]')) b.addEventListener('click',()=>{statRange=Number(b.dataset.statsRange);renderSiteStats();});
+
 if(cfg){
   try{
     const [app,auth,store]=await Promise.all([import(SDK+'firebase-app.js'),import(SDK+'firebase-auth.js'),import(SDK+'firebase-firestore.js')]);
@@ -5670,6 +5908,7 @@ if(cfg){
     const firebaseApp=app.initializeApp(cfg);
     sync.auth=auth.getAuth(firebaseApp);
     sync.db=store.getFirestore(firebaseApp);
+    setupStats(store,sync.db);
     auth.getRedirectResult(sync.auth).then(r=>{console.info('[sync] redirect result',r?'user':'none');}).catch(error=>{console.warn('[sync] redirect error',error?.code,error?.message);sync.error='로그인하지 못했어요. ('+(error?.code||'오류')+')';renderAccount();});
     if(typeof persistDoc==='function'){
       const originalPersist=window.persistDoc,originalDelete=window.deleteDoc;
@@ -5678,7 +5917,10 @@ if(cfg){
     }
     auth.onAuthStateChanged(sync.auth,async user=>{
       sync.user=user;sync.ref=user?store.doc(sync.db,'users',user.uid):null;
+      // 관리자 기기는 통계에서 빼기 (내 방문이 섞이지 않게)
+      if(user?.uid===OWNER_UID) statLS('acs-owner','1');
       renderAccount();
+      if(state.view==='stats') renderSiteStats();
       if(user){try{await firstSync();}catch(error){sync.error='기록을 불러오지 못했어요. ('+(error?.code||'연결 오류')+')';}renderAccount();}
     });
   }catch{
@@ -5707,7 +5949,7 @@ if(cfg){
     {key:'events',label:'행사·지원',title:'행사·지원',icon:'events',hashes:['events','programs']},
     {key:'grad',label:'해외 진출',title:'해외 진출',icon:'globe',hashes:['grad','visa']},
     {key:'calendar',label:'달력',title:'채용 달력',icon:'calendar',hashes:['calendar']},
-    {key:'saved',label:'MY',title:'MY',icon:'my',hashes:['saved','applications','portfolio'],my:true}
+    {key:'saved',label:'MY',title:'MY',icon:'my',hashes:['saved','applications','portfolio','stats'],my:true}
   ];
   // MY 안의 세 화면: 같은 종류(내 구직 기록)만 모아 한 줄 분할 버튼으로
   const MY=[{key:'saved',label:'관심 공고'},{key:'applications',label:'지원 현황'},{key:'portfolio',label:'내 서류함'}];
