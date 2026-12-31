@@ -2403,6 +2403,7 @@ const views={
   large:['국내 대형·종합','국내 대형·종합설계 채용','대형 설계사무소·종합건축사사무소와 건설사 건축 부문의 인턴·신입 공고'],
   atelier:['국내 스튜디오','국내 스튜디오 채용','작품 중심의 중소 설계 스튜디오(아틀리에)의 인턴·신입 공고'],
   beyond:['기업·디자인','기업·공간디자인 채용','기업의 공간·부동산 직무와 공간·전시 디자인 분야의 인턴·신입 공고'],
+  rolling:['상시 지원','상시 지원 사무소','홈페이지에 지원을 늘 받는다고 적어 둔 사무소. 지금 빈자리가 있다는 뜻은 아니에요.'],
   calendar:['채용 달력','채용 달력','공고 마감과 내 면접·과제·지원 준비 일정을 한곳에서'],
   saved:['관심 공고','관심 공고 · 관심 사무소','담아 둔 공고를 마감이 가까운 순서로 보여 드려요. 지원 기록을 하면 지원 현황으로 옮겨져요.'],
   applications:['지원 현황','내 지원 현황','지원한 공고와 현재 단계를 직접 기록하세요.'],
@@ -2644,7 +2645,7 @@ for(const [region,name,url] of sources){
 // 웹·앱 공통 구조: 채용 공고(+사무소 연락처) · 행사·지원 · 해외 진출 · 채용 달력 · MY(관심 공고·지원 현황·내 서류함·내 프로필)
 const mainTabs=['jobs','events','grad','calendar','saved'];
 const mainTabLabels={saved:'MY'};
-const viewGroups={jobs:['jobs','global','large','atelier','beyond'],saved:['saved','applications','portfolio'],grad:['grad','visa']};
+const viewGroups={jobs:['jobs','global','large','atelier','beyond','rolling'],saved:['saved','applications','portfolio'],grad:['grad','visa']};
 const groupLabels={jobs:'전체',saved:'관심 공고',directory:'연락처 전체',grad:'대학원'};
 const groupOf=view=>['company','awarded','design','remote','corporate','openhouse','directory'].includes(view)?'jobs':view==='programs'?'events':Object.keys(viewGroups).find(group=>viewGroups[group].includes(view))||view;
 const goView=key=>{location.hash=key==='jobs'?'':key;};
@@ -2820,6 +2821,7 @@ function baseJobs(view=state.view){
   if(view==='global') return active().filter(job=>organizationOf(job)==='architecture'&&(job.kind==='global'||(job.country!=='KR'&&!['corporate','design'].includes(job.kind))));
   if(view==='awarded') return active().filter(job=>job.country==='KR'&&(job.award||companyAward(job.firm))&&organizationOf(job)==='architecture'&&job.kind!=='large');
   if(view==='large') return active().filter(isLargeKR);
+  if(view==='rolling') return active().filter(isRolling);
   if(view==='atelier') return active().filter(job=>job.country==='KR'&&organizationOf(job)==='architecture'&&!isLargeKR(job)&&!['global','corporate','design'].includes(job.kind));
   if(view==='beyond') return active().filter(job=>job.kind==='corporate'||designTrackOf(job));
   if(view==='design') return active().filter(designTrackOf);
@@ -2878,7 +2880,7 @@ function setView(){
   $('region-filter').hidden=false;
   $('country-filter').hidden=false;
   $('office-filter').hidden=['corporate','global','awarded','design','company','large','atelier','beyond'].includes(state.view);
-  $('organization-filter').hidden=['corporate','global','awarded','design','company','large','atelier','beyond'].includes(state.view);
+  $('organization-filter').hidden=['corporate','global','awarded','design','company','large','atelier','beyond','rolling'].includes(state.view);
   $('stage-filter').hidden=state.view!=='applications';
   $('manual-open').hidden=state.view!=='applications';
   $('today-filter').hidden=isPersonal();
@@ -6113,7 +6115,7 @@ if(cfg){
   };
   // 탭 → 그 탭에 속한 화면(#해시)
   const TABS=[
-    {key:'jobs',label:'공고',title:'채용 공고',icon:'jobs',hashes:['','jobs','global','large','atelier','beyond','awarded','design','remote','corporate','openhouse','company','directory']},
+    {key:'jobs',label:'공고',title:'채용 공고',icon:'jobs',hashes:['','jobs','global','large','atelier','beyond','rolling','awarded','design','remote','corporate','openhouse','company','directory']},
     {key:'events',label:'행사·지원',title:'행사·지원',icon:'events',hashes:['events','programs']},
     {key:'grad',label:'해외 진출',title:'해외 진출',icon:'globe',hashes:['grad','visa']},
     {key:'calendar',label:'달력',title:'채용 달력',icon:'calendar',hashes:['calendar']},
