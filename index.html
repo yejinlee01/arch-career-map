@@ -1608,7 +1608,7 @@ button, .job, .category, .my-chip, .calendar-day, .tag { transition: transform .
     <div id="manual-fields" class="profile-grid" hidden>
       <label>사무소·기업<input name="firm" maxlength="120" placeholder="기업 이름"></label>
       <label>직무<input name="position" maxlength="160" placeholder="공고 제목"></label>
-      <label class="wide">공고 원문<input name="url" type="url" maxlength="900" placeholder="https://"></label>
+      <label class="wide"><span id="manual-url-label">공고 원문</span><input name="url" type="url" maxlength="900" placeholder="https://"></label>
       <label>국가<select name="country" id="manual-country"></select></label>
       <label>채용 유형<select name="type"><option value="intern">인턴</option><option value="entry">신입·초년</option></select></label>
     </div>
@@ -2209,18 +2209,20 @@ function offlineTrack(raw){
   if(!['save','application'].includes(raw.action)) return offlineReply({error:'변경 내용을 확인하세요.'},400);
   let id=raw.id;
   let manual;
-  if(!id&&raw.action==='application'&&raw.job){
+  // 사무소 연락처에서 바로 지원한 기록: 사무소마다 하나 (personal:office:<키>)
+  const officeId=String(id||'').startsWith('personal:office:')?id:'';
+  if((!id||officeId)&&raw.action==='application'&&raw.job){
     const job=raw.job;
     const firm=offlineShort(job.firm,120),title=offlineShort(job.title,160);
     const country=job.country,type=job.types?.[0];
     let url;
     try {url=new URL(job.url);} catch {}
-    if(!url||!['https:','http:'].includes(url.protocol)||url.username||url.password||!firm||!title||!Object.hasOwn(countries,country)||!Object.hasOwn(jobTypes,type)){
+    if((url?!['https:','http:'].includes(url.protocol)||url.username||url.password:!officeId||job.url)||!firm||!title||!Object.hasOwn(countries,country)||!Object.hasOwn(jobTypes,type)){
       return offlineReply({error:'사무소, 직무, 국가, 채용 유형과 원문 주소를 확인하세요.'},400);
     }
-    url.hash='';
-    id='personal:'+url.href+'#'+country;
-    manual={id,firm,title,url:url.href,country,types:[type],kind:'other'};
+    if(url) url.hash='';
+    id=officeId||'personal:'+url.href+'#'+country;
+    manual={id,firm,title,url:url?.href||'',country,types:[type],kind:'other'};
   }
   const previous=offlinePrivate.records.find(item=>item.job.id===id);
   const job=offlineJobs.get(id)||previous?.job||manual;
@@ -3008,7 +3010,7 @@ async function openPosting(job){
   $('posting-title').textContent=job.title;
   $('posting-firm').textContent=[job.firm,workCity(job),countries[job.country]?.[0]].filter(Boolean).join(' · ');
   const original=job.url&&/^https?:\/\//i.test(job.url)?job.url:'';
-  actions.replaceChildren(...(original?[link(original,'공고 원문','outline')]:[]));
+  actions.replaceChildren(...(original?[link(original,job.id?.startsWith('personal:office:')?'사무소 사이트':'공고 원문','outline')]:[]));
   body.hidden=true;
   body.textContent='';
   $('posting-portfolio').hidden=true;
@@ -3024,6 +3026,7 @@ async function openPosting(job){
     }catch{loadFailed=true;}
   }
   if(request!==postingRequest||!postingDialog.open) return;
+  if(job.id.startsWith('personal:office:')){status.textContent='공고 없이 사무소에 직접 지원한 기록이에요.';return;}
   if(text?.body){
     status.textContent=(text.mode==='translated'?'한국어 번역 전문':'한국어 원문 전문')+' · '+text.checkedOn.replaceAll('-','.');
     showPostingPortfolio(text.body);
@@ -3115,7 +3118,7 @@ function card(job){
   save.title=tracked?.saved?'관심 공고에서 삭제':'관심 공고에 저장';
   save.setAttribute('aria-pressed',String(Boolean(tracked?.saved)));
   if(!tracked?.stage) actions.append(save);
-  actions.append(button(tracked?.stage?'단계 변경':'지원 기록','outline',()=>openApplication(job)),link(job.url,'공고 원문','source'));
+  actions.append(button(tracked?.stage?'단계 변경':'지원 기록','outline',()=>openApplication(job)),...(job.url?[link(job.url,job.id.startsWith('personal:office:')?'사무소 사이트':'공고 원문','source')]:[]));
   if(state.view==='applications') actions.append(button('일정 추가','outline',()=>openCalendarEvent(null,job,state.today)));
   if(state.view==='saved'&&inSaved(tracked)){
     actions.append(folderPicker(job));
@@ -3478,7 +3481,7 @@ function renderPipeline(){
     return node;
   }));
 }
-/* ---- 연락처: 이메일 복사 · 지원 메일 초안 ---- */
+/* ---- 연락처: 이메일 복사 · 지원 기록 ---- */
 function copyText(text,control){
   const done=()=>{const before=control.textContent;control.textContent='복사됨 ✓';control.classList.add('copied');setTimeout(()=>{control.textContent=before;control.classList.remove('copied');},1400);};
   if(navigator.clipboard?.writeText) navigator.clipboard.writeText(text).then(done,()=>fallbackCopy(text)&&done());
@@ -3490,26 +3493,8 @@ function fallbackCopy(text){
   let ok=false;try{ok=document.execCommand('copy');}catch{}
   area.remove();return ok;
 }
-const stageWords={student:'재학 중인',leave:'휴학 중인',soon:'졸업 예정인',graduate:'졸업한'};
-function applicationMailto(item){
-  const p=state.profile||{};
-  const korean=item.country==='KR';
-  const subject=korean?'[포트폴리오] 인턴·신입 지원 문의 - (이름)':'Internship / Junior Position Inquiry - (Your Name)';
-  const body=korean?[
-    `안녕하세요, ${item.firm} 채용 담당자님.`,'',
-    `${stageWords[p.stage]||''} 건축학 전공 (이름)입니다.`.replace(/^ /,''),
-    `${item.firm}의 작업을 인상 깊게 보아 왔고, 인턴·신입 채용 계획이 있으신지 여쭙고자 연락드립니다.`,'',
-    '포트폴리오와 이력서를 첨부합니다. 검토해 주시면 감사하겠습니다.','',
-    '(이름) 드림','연락처: (전화번호)'
-  ]:[
-    `Dear ${item.firm} team,`,'',
-    'My name is (Your Name), an architecture student from Korea.',
-    `I have long admired ${item.firm}'s work and would like to ask whether you have any openings for interns or junior designers.`,'',
-    'Please find my portfolio and CV attached. Thank you for your time and consideration.','',
-    'Best regards,','(Your Name)','(Phone / Portfolio link)'
-  ];
-  return 'mailto:'+(item.recruitEmail||item.email)+'?'+new URLSearchParams({subject,body:body.join('\n')}).toString().replaceAll('+','%20');
-}
+// 같은 이름의 해외 지사는 국가로 구분. 한자·가나 이름은 favKey 가 비므로 이름을 그대로 씀
+const officeJobId=item=>'personal:office:'+(/[\u3040-\u30ff\u4e00-\u9fff]/.test(item.firm)?item.firm.normalize('NFKC').replace(/\s/g,''):favKey(item.firm))+'#'+(item.country||'');
 function emailRow(label,kind,email,source,sourceTitle,note){
   const box=element('div','','contact-email '+kind);
   const address=element('a',email,'contact-address');
@@ -3544,11 +3529,10 @@ function contactActions(item,primaryUrl,primaryLabel){
     insta.title='@'+item.instagram+' · 채용 소식을 인스타그램에 올리는 사무소가 많아요';
     row.append(insta);
   }
-  if(item.recruitEmail||item.email){
-    const draft=link(applicationMailto(item),'지원 메일 초안','primary');
-    draft.title='포트폴리오 지원 문의 메일 초안을 메일 앱에서 엽니다';
-    row.append(draft);
-  }
+  const record=state.tracking.get(officeJobId(item));
+  const apply=button(record?.stage?'단계 변경':'지원 기록','primary',()=>record?.stage?openApplication(record.job):openApplication(null,item));
+  apply.title=record?.stage?'지금 단계: '+applicationStages[record.stage]:'공고 없이 이 사무소에 직접 지원한 내용을 기록해요';
+  row.append(apply);
   actions.append(row);
   return actions;
 }
@@ -3752,8 +3736,11 @@ async function saveChange(details){
 }
 const applicationDialog=$('application-dialog'), applicationForm=$('application-form');
 let applicationJob=null;
-function openApplication(job=null){
+let applicationOffice=null;
+// office 를 넘기면 직접 등록 칸을 사무소 정보로 채워서 엶
+function openApplication(job=null,office=null){
   applicationJob=job;
+  applicationOffice=job?null:office;
   applicationForm.reset();
   const record=state.tracking.get(job?.id);
   const manual=!job;
@@ -3763,8 +3750,17 @@ function openApplication(job=null){
     applicationForm.elements[name].disabled=!manual;
   }
   $('manual-country').value='KR';
-  $('application-title').textContent=manual?'지원 직접 등록':'지원 현황 기록';
-  $('application-job').textContent=manual?'목록에 없는 공고도 나만 볼 수 있는 지원 기록으로 추가할 수 있어요.':job.firm+' · '+job.title;
+  applicationForm.elements.firm.readOnly=Boolean(applicationOffice);
+  $('manual-url-label').textContent=applicationOffice?'사무소 사이트 (없으면 비워 두세요)':'공고 원문';
+  if(applicationOffice) applicationForm.elements.url.required=false;
+  if(applicationOffice){
+    applicationForm.elements.firm.value=office.firm;
+    applicationForm.elements.position.value='공고 없이 직접 지원';
+    applicationForm.elements.url.value=office.url||companyWebsite(office.firm)||(office.instagram?'https://www.instagram.com/'+office.instagram+'/':'');
+    if(Object.hasOwn(countries,office.country)) $('manual-country').value=office.country;
+  }
+  $('application-title').textContent=applicationOffice?'사무소 지원 기록':manual?'지원 직접 등록':'지원 현황 기록';
+  $('application-job').textContent=applicationOffice?'열린 공고가 없어도 메일이나 지원 양식으로 직접 지원한 내용을 남길 수 있어요.':manual?'목록에 없는 공고도 나만 볼 수 있는 지원 기록으로 추가할 수 있어요.':job.firm+' · '+job.title;
   applicationForm.elements.stage.value=record?.stage||'applied';
   applicationForm.elements.appliedOn.value=record?.appliedOn||offlineToday();
   applicationForm.elements.note.value=record?.note||'';
@@ -3781,6 +3777,7 @@ async function submitApplication(remove=false){
   const details={
     action:'application',id:applicationJob?.id,stage:remove?'':fields.stage,appliedOn:fields.appliedOn,note:fields.note
   };
+  if(applicationOffice) details.id=officeJobId(applicationOffice);
   if(!applicationJob) details.job={firm:fields.firm,title:fields.position,url:fields.url,country:fields.country,types:[fields.type]};
   submit.disabled=true;
   $('clear-application').disabled=true;
@@ -3790,7 +3787,8 @@ async function submitApplication(remove=false){
     const record=await saveChange(details);
     rememberSentDocs(record?.job?.id,remove);
     applicationDialog.close();
-    if(wasSaved&&record.stage) toast('관심 공고에서 지원 현황으로 옮겼어요.','지원 현황 보기',()=>goView('applications'));
+    if(applicationOffice) toast('지원 현황에 기록했어요.','지원 현황 보기',()=>goView('applications'));
+    else if(wasSaved&&record.stage) toast('관심 공고에서 지원 현황으로 옮겼어요.','지원 현황 보기',()=>goView('applications'));
     else if(remove&&inSaved(record)) toast('지원 기록을 해제해 관심 공고로 돌아갔어요.','관심 공고 보기',()=>goView('saved'));
   }catch(error){
     $('application-status').textContent=error.message||'지원 기록을 저장하지 못했습니다.';
