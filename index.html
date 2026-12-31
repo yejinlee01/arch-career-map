@@ -661,6 +661,8 @@ form { display: grid; gap: 14px; }
 .gcal-actions { justify-content: space-between; }
 .gcal-status { margin: 0 !important; font-size: .78rem !important; color: var(--green) !important; }
 .gcal-status:empty { display: none; }
+.gcal-status.bad { color: #bf1f2e !important; }
+#gcal-sync-pick { margin: 14px 0; }
 .gcal-tip { margin: 16px 0 0 !important; font-size: .76rem !important; color: var(--faint) !important; }
 @media (max-width: 780px) { .calendar-actions { width: 100%; } .calendar-actions > * { flex: 1; } }
 
@@ -1283,6 +1285,7 @@ button, .job, .category, .my-chip, .calendar-day, .tag { transition: transform .
       <div class="list-header">
         <p id="result-count" role="status">공고를 불러오는 중…</p>
         <div class="list-options">
+          <button type="button" class="outline gcal-button" id="saved-gcal" hidden><span class="gcal-mark" aria-hidden="true"></span>마감일 캘린더로 보내기</button>
           <button type="button" class="outline filters-toggle" id="filters-toggle" aria-controls="filter-sidebar" aria-expanded="false">필터</button>
           <select id="sort" aria-label="공고 정렬"><option value="recent">최근 공고순</option><option value="deadline">마감 임박순</option><option value="match">내 조건 일치순</option></select>
           <select id="saved-sort" aria-label="관심 공고 정렬" hidden><option value="deadline">마감 임박순</option><option value="saved">최근 저장순</option></select>
@@ -1576,7 +1579,13 @@ button, .job, .category, .my-chip, .calendar-day, .tag { transition: transform .
 </dialog>
 <dialog id="gcal-dialog" aria-labelledby="gcal-title">
   <div class="dialog-head"><h2 id="gcal-title">Google 캘린더 연동</h2><button type="button" class="quiet close" aria-label="닫기">×</button></div>
-  <p>두 가지 방법으로 일정을 Google 캘린더에 옮길 수 있어요. 일정 내용은 직접 버튼을 누를 때만 Google로 넘어갑니다.</p>
+  <section class="gcal-option">
+    <span class="gcal-badge">추천</span>
+    <h3>관심 공고 마감 한 번에 보내기</h3>
+    <p>겹치는 일정은 하나만 남기고, 바뀐 마감일은 고쳐요.</p>
+    <div class="dialog-actions"><button type="button" class="primary" id="gcal-sync-open">보내기</button></div>
+  </section>
+  <p>직접 옮기는 방법도 있어요. 일정 내용은 직접 버튼을 누를 때만 Google로 넘어갑니다.</p>
   <div class="gcal-options">
     <section class="gcal-option">
       <span class="gcal-badge">방법 1</span>
@@ -1600,6 +1609,15 @@ button, .job, .category, .my-chip, .calendar-day, .tag { transition: transform .
     </section>
   </div>
   <p class="gcal-tip">팁: Google 캘린더에 ‘건축 채용’ 캘린더를 새로 만들어 그곳으로 가져오면, 나중에 캘린더째 지우거나 색으로 구분하기 쉬워요. 같은 파일을 여러 번 가져오면 일정이 겹칠 수 있어요.</p>
+</dialog>
+<dialog id="gcal-sync-dialog" aria-labelledby="gcal-sync-title">
+  <div class="dialog-head"><h2 id="gcal-sync-title">관심 공고 마감을 캘린더로</h2><button type="button" class="quiet close" aria-label="닫기">×</button></div>
+  <p id="gcal-sync-count"></p>
+  <p>이미 넣은 공고는 하나만 남기고 중복을 지워요. 마감일이 바뀌었으면 날짜를 고쳐요. 직접 만든 다른 일정은 건드리지 않아요.</p>
+  <label id="gcal-sync-pick" hidden>넣을 캘린더<select id="gcal-sync-calendar"></select></label>
+  <p id="gcal-sync-status" class="gcal-status" role="status"></p>
+  <div class="dialog-actions"><button type="button" class="primary" id="gcal-sync-go">Google 캘린더로 보내기</button></div>
+  <p class="gcal-tip">누를 때만 Google에 연결해요. 겹치는 일정을 찾으려고 캘린더의 일정을 이 브라우저에서 읽고, 다른 곳에 저장하지 않아요. 로그인하지 않았다면 이 사이트에도 함께 로그인돼요.</p>
 </dialog>
 <dialog id="application-dialog" aria-labelledby="application-title">
   <div class="dialog-head"><h2 id="application-title">지원 현황 기록</h2><button type="button" class="quiet close" aria-label="닫기">×</button></div>
@@ -2886,6 +2904,7 @@ function setView(){
   $('today-filter').hidden=isPersonal();
   els.sort.hidden=isPersonal();
   $('saved-sort').hidden=state.view!=='saved';
+  $('saved-gcal').hidden=state.view!=='saved';
   $('job-note').hidden=isPersonal();
   for(const [name,filter] of Object.entries(filters)){
     if(!filter.inline) filter.details.open=false;
@@ -5458,6 +5477,167 @@ gcalForm.addEventListener('submit',event=>{
   const deadlines=events.filter(item=>item.kind==='deadline').length;
   $('gcal-status').textContent='일정 '+events.length+'건(공고 마감 '+deadlines+'건 · 내 일정 '+(events.length-deadlines)+'건)을 담은 파일을 받았습니다. 이제 가져오기 화면에서 파일을 선택하세요.';
 });
+/* ---- 관심 공고 마감 → Google 캘린더 한 번에 보내기 ----
+   이 사이트에서 넣은 일정(설명의 표시·공고 주소·UID)과 제목·날짜가 똑같은 일정만 '같은 일정'으로 보고, 하나만 남깁니다.
+   접근 권한(토큰)은 메모리에만 두고 저장하지 않습니다. */
+const GCAL_API='https://www.googleapis.com/calendar/v3/';
+const GCAL_MARK='건축 채용 지도에서 추가';
+const gcalSync={token:'',until:0,calendars:[],busy:false};
+const gcalSyncDialog=$('gcal-sync-dialog');
+const gcalSay=(text,bad=false)=>{const node=$('gcal-sync-status');node.textContent=text;node.classList.toggle('bad',bad);};
+function gcalTargets(){
+  const seen=new Set();
+  return deadlineEvents().filter(event=>inSaved(state.tracking.get(event.id))&&event.day>=state.today)
+    .sort((a,b)=>a.day.localeCompare(b.day))
+    .filter(event=>{const key=eventSummary(event,event.job)+'|'+event.day;return seen.has(key)?false:seen.add(key);});
+}
+async function gcalFetch(path,method='GET',body){
+  for(let attempt=0;;attempt++){
+    const response=await window.fetch(GCAL_API+path,{method,headers:{Authorization:'Bearer '+gcalSync.token,...(body?{'Content-Type':'application/json'}:{})},body:body?JSON.stringify(body):undefined});
+    if(response.ok) return response.status===204?null:response.json();
+    // 이미 지워진 일정
+    if(method==='DELETE'&&[404,410].includes(response.status)) return null;
+    const info=(await response.json().catch(()=>({}))).error||{};
+    const reason=JSON.stringify(info);
+    if((response.status===429||/rateLimitExceeded/i.test(reason)||response.status>=500)&&attempt<4){await new Promise(done=>setTimeout(done,600*2**attempt));continue;}
+    const error=new Error(info.message||String(response.status));
+    error.code=response.status===401?'expired':/accessNotConfigured|SERVICE_DISABLED/i.test(reason)?'api-off':/insufficient|SCOPE/i.test(reason)?'scope':'http';
+    throw error;
+  }
+}
+async function gcalPages(path){
+  const items=[];
+  let page='';
+  do{
+    const data=await gcalFetch(path+(page?'&pageToken='+encodeURIComponent(page):''));
+    items.push(...(data.items||[]));
+    page=data.nextPageToken||'';
+  }while(page);
+  return items;
+}
+function gcalTimes(event){
+  const range=eventRange(event);
+  const day=value=>value.slice(0,4)+'-'+value.slice(4,6)+'-'+value.slice(6,8);
+  const at=value=>day(value)+'T'+value.slice(9,11)+':'+value.slice(11,13)+':'+value.slice(13,15)+'Z';
+  // 종일 ↔ 시간 일정으로 바뀔 때 예전 값이 남지 않게 null 을 함께 보냄
+  return range.allDay?{start:{date:day(range.start),dateTime:null},end:{date:day(range.end),dateTime:null}}
+    :{start:{dateTime:at(range.start),date:null},end:{dateTime:at(range.end),date:null}};
+}
+const gcalSameTime=(a,b)=>a?.date||b?.date?(a?.date||'')===(b?.date||''):Date.parse(a?.dateTime)===Date.parse(b?.dateTime);
+const gcalDayOf=item=>item.start?.date||(item.start?.dateTime?isoDay(new Date(Date.parse(item.start.dateTime)+9*3600000)):'');
+function gcalMatches(item,event){
+  if(item.status==='cancelled'||item.recurrence||item.recurringEventId) return false;
+  if(item.extendedProperties?.private?.acJob===event.id) return true;
+  if(item.iCalUID===encodeURIComponent('deadline-'+event.id)+'@architecture-careers') return true;
+  const summary=eventSummary(event,event.job);
+  const description=String(item.description||'');
+  if(description.includes(GCAL_MARK)&&(item.summary||'').startsWith('[마감]')){
+    if(item.summary===summary) return true;
+    const url=(description.replace(/&amp;/g,'&').match(/공고 원문:\s*(?:<a[^>]*href=")?([^\s"<]+)/)||[])[1];
+    return Boolean(url&&url===event.job.url);
+  }
+  // 직접 만든 일정은 제목과 날짜가 똑같고 메모가 비어 있을 때만
+  return !description.trim()&&item.summary===summary&&gcalDayOf(item)===event.day;
+}
+async function gcalRun(calendarId){
+  const targets=gcalTargets();
+  const writable=gcalSync.calendars;
+  const query='events?singleEvents=false&showDeleted=false&maxResults=2500&timeMin='+encodeURIComponent(dayAtOffset(state.today,-90)+'T00:00:00Z')
+    +'&timeMax='+encodeURIComponent(dayAtOffset(state.today,500)+'T00:00:00Z')
+    +'&fields='+encodeURIComponent('nextPageToken,items(id,iCalUID,status,summary,description,start,end,recurrence,recurringEventId,created,attendees(email),extendedProperties)');
+  const lists=await Promise.all(writable.map(async calendar=>(await gcalPages('calendars/'+encodeURIComponent(calendar.id)+'/'+query)).map(item=>({...item,calendarId:calendar.id}))));
+  const all=lists.flat();
+  const claimed=new Set();
+  const result={added:0,moved:0,removed:0,same:0,failed:0};
+  const keyOf=item=>item.calendarId+'|'+item.id;
+  for(const event of targets){
+    try{
+      const found=all.filter(item=>!claimed.has(keyOf(item))&&gcalMatches(item,event));
+      for(const item of found) claimed.add(keyOf(item));
+      const times=gcalTimes(event),summary=eventSummary(event,event.job);
+      if(!found.length){
+        await gcalFetch('calendars/'+encodeURIComponent(calendarId)+'/events','POST',{summary,description:eventDetails(event,event.job),
+          start:event.instant?{dateTime:times.start.dateTime}:{date:times.start.date},end:event.instant?{dateTime:times.end.dateTime}:{date:times.end.date},
+          transparency:'transparent',reminders:{useDefault:false,overrides:[{method:'popup',minutes:1440}]},
+          extendedProperties:{private:{acJob:event.id}},source:{title:'건축 채용 지도',url:event.job.url}});
+        result.added++;
+        continue;
+      }
+      // 메모를 덧붙인 것(설명이 긴 것) → 고른 캘린더 → 먼저 만든 것 순으로 하나를 남김
+      const size=item=>String(item.description||'').length+(item.attendees?.length?1e6:0);
+      found.sort((a,b)=>size(b)-size(a)||(b.calendarId===calendarId)-(a.calendarId===calendarId)||String(a.created).localeCompare(String(b.created)));
+      const [keep,...extra]=found;
+      const patch={};
+      if(!gcalSameTime(keep.start,times.start)||!gcalSameTime(keep.end,times.end)) Object.assign(patch,times);
+      const oldUrl=(String(keep.description||'').match(/공고 원문: (https?:\/\/[^\s"<]+)/)||[])[1];
+      if(oldUrl&&oldUrl.replace(/&amp;/g,'&')!==event.job.url) patch.description=keep.description.replace(oldUrl,()=>event.job.url);
+      if(Object.keys(patch).length){
+        await gcalFetch('calendars/'+encodeURIComponent(keep.calendarId)+'/events/'+encodeURIComponent(keep.id),'PATCH',{...patch,extendedProperties:{private:{acJob:event.id}}});
+        result.moved++;
+      }else result.same++;
+      for(const item of extra){
+        await gcalFetch('calendars/'+encodeURIComponent(item.calendarId)+'/events/'+encodeURIComponent(item.id),'DELETE');
+        result.removed++;
+      }
+    }catch(error){
+      if(['expired','api-off','scope'].includes(error.code)) throw error;
+      result.failed++;
+    }
+  }
+  return result;
+}
+function gcalError(error){
+  gcalSync.token='';
+  const code=error?.code||'';
+  if(code==='auth/popup-closed-by-user'||code==='auth/cancelled-popup-request') return 'Google 창이 닫혀서 보내지 않았어요.';
+  if(code==='auth/popup-blocked') return '팝업이 막혀 있어요. 이 사이트의 팝업을 허용한 뒤 다시 눌러 주세요.';
+  if(code==='auth/user-mismatch') return '지금 로그인한 계정과 다른 Google 계정이에요. 같은 계정을 골라 주세요.';
+  if(code==='auth/unauthorized-domain') return '이 주소에서는 Google에 연결할 수 없어요. 휴대폰 사이트(github.io)에서 눌러 주세요.';
+  if(code==='api-off') return '아직 Google Calendar API가 꺼져 있어요. 사이트 관리자가 Google Cloud에서 한 번 켜야 해요.';
+  if(code==='scope') return '캘린더 권한이 빠졌어요. 다시 눌러 Google 창에서 캘린더 항목을 모두 체크해 주세요.';
+  if(code==='expired') return '연결 시간이 지났어요. 다시 한 번 눌러 주세요.';
+  return 'Google 캘린더에 연결하지 못했어요. 잠시 뒤 다시 시도해 주세요.';
+}
+function openGcalSync(){
+  gcalSay('');
+  const count=gcalTargets().length;
+  $('gcal-sync-count').textContent=count?'마감일이 남은 관심 공고 '+count+'건을 보내요.':'마감일이 남은 관심 공고가 없어요.';
+  $('gcal-sync-go').disabled=!count;
+  gcalSyncDialog.showModal();
+}
+async function startGcalSync(){
+  if(gcalSync.busy) return;
+  gcalSync.busy=true;
+  const go=$('gcal-sync-go'),select=$('gcal-sync-calendar');
+  go.disabled=true;
+  try{
+    if(!gcalSync.token||Date.now()>gcalSync.until){
+      if(!window.googleCalendarToken){gcalSay('로그인 기능을 불러오는 중이에요. 잠시 뒤 다시 눌러 주세요.',true);return;}
+      gcalSay('Google 창에서 캘린더 권한을 허용해 주세요.');
+      gcalSync.token=await window.googleCalendarToken();
+      gcalSync.until=Date.now()+50*60000;
+      gcalSync.calendars=(await gcalPages('users/me/calendarList?minAccessRole=writer&maxResults=250')).filter(item=>!item.deleted);
+      const remembered=localStorage.getItem('architecture-careers-gcal');
+      const best=gcalSync.calendars.find(item=>item.id===remembered)||gcalSync.calendars.find(item=>/취업|채용/.test(item.summaryOverride||item.summary||''))||gcalSync.calendars.find(item=>item.primary)||gcalSync.calendars[0];
+      select.replaceChildren();
+      for(const item of gcalSync.calendars) option(select,item.summaryOverride||item.summary,item.id);
+      if(best) select.value=best.id;
+      $('gcal-sync-pick').hidden=false;
+      if(!best||best.id!==remembered){gcalSay('넣을 캘린더를 확인하고 한 번 더 눌러 주세요. 다음부터는 바로 보내요.');return;}
+    }
+    try{localStorage.setItem('architecture-careers-gcal',select.value);}catch{}
+    gcalSay('겹치는 일정을 확인하며 보내는 중이에요…');
+    const r=await gcalRun(select.value);
+    gcalSay([['새로 추가',r.added],['날짜·주소 수정',r.moved],['중복 삭제',r.removed],['이미 있어 그대로',r.same],['실패',r.failed]].filter(([name,n])=>n||name==='새로 추가').map(([name,n])=>name+' '+n+'건').join(' · ')+(r.failed?' — 한 번 더 누르면 실패한 것만 다시 보내요.':' — 다 됐어요.'),Boolean(r.failed));
+  }catch(error){
+    console.warn('[gcal]',error?.code,error?.message);
+    gcalSay(gcalError(error),true);
+  }finally{gcalSync.busy=false;go.disabled=false;}
+}
+$('saved-gcal').addEventListener('click',openGcalSync);
+$('gcal-sync-open').addEventListener('click',()=>{gcalDialog.close();openGcalSync();});
+$('gcal-sync-go').addEventListener('click',startGcalSync);
+gcalSyncDialog.querySelector('.close').addEventListener('click',()=>gcalSyncDialog.close());
 $('calendar-filters').addEventListener('click',event=>{
   if(event.target.dataset.scope) setCalendarScope(event.target.dataset.scope);
 });
@@ -5770,6 +5950,19 @@ async function signIn(){
     renderAccount();
   }
 }
+// 캘린더로 보낼 때만 일정 권한을 추가로 요청 (토큰은 저장하지 않음)
+if(cfg) window.googleCalendarToken=async()=>{
+  if(!sync.auth) throw new Error('auth not ready');
+  const provider=new sync.api.GoogleAuthProvider();
+  provider.addScope('https://www.googleapis.com/auth/calendar.events');
+  provider.addScope('https://www.googleapis.com/auth/calendar.calendarlist.readonly');
+  const user=sync.auth.currentUser;
+  if(user?.email) provider.setCustomParameters({login_hint:user.email});
+  const result=user?await sync.api.reauthenticateWithPopup(user,provider):await sync.api.signInWithPopup(sync.auth,provider);
+  const token=sync.api.GoogleAuthProvider.credentialFromResult(result)?.accessToken;
+  if(!token) throw new Error('no token');
+  return token;
+};
 // 로그인한 상태에서 이름을 누르면 내 프로필, 아니면 로그인 창
 $('account-open').addEventListener('click',()=>{
   renderAccount();
