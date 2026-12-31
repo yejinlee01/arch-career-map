@@ -525,6 +525,11 @@ form { display: grid; gap: 14px; }
 .directory-filters-3 { grid-template-columns: minmax(180px,2fr) minmax(130px,1fr) minmax(130px,1fr); align-items: end; }
 .directory-filters .directory-toggle { grid-column: 1 / -1; padding: 0; }
 .directory-toggles { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 4px 18px; }
+/* 관심 공고: 마감 묶음 제목, 옮김 안내 */
+.saved-group { display: flex; align-items: center; gap: 8px; margin: 0; padding: 22px 28px 6px; font-size: .88rem; font-weight: 700; letter-spacing: -.01em; }
+.site-toast { position: fixed; left: 50%; bottom: 28px; z-index: 45; transform: translateX(-50%); display: flex; align-items: center; gap: 10px; width: max-content; max-width: calc(100vw - 24px); padding: 10px 10px 10px 20px; border-radius: 980px; background: var(--ink); color: var(--bg); font-size: .84rem; box-shadow: 0 12px 36px rgba(0,0,0,.24); }
+.site-toast button { flex: none; min-height: 36px; color: inherit; font-weight: 700; text-decoration: underline; text-underline-offset: 3px; }
+@media (max-width: 780px) { .saved-group { padding: 18px 16px 4px; } .site-toast { bottom: calc(76px + env(safe-area-inset-bottom)); } }
 /* 관심 공고 폴더 */
 .saved-folders { display: grid; gap: 10px; padding: 20px 28px 4px; }
 .folder-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
@@ -986,10 +991,10 @@ body.dense-list .job .status-col { gap: 6px; }
   .list-header .filters-toggle { order: 2; flex: 0 0 auto; min-height: 44px; padding-inline: 14px; }
   .list-header #result-count { order: 3; flex: 1 1 auto; font-size: .82rem; color: var(--quiet); }
   .list-header .density-toggle { order: 4; }
-  .list-header #sort { order: 5; width: auto; flex: 0 0 auto; }
+  .list-header :is(#sort, #saved-sort) { order: 5; width: auto; flex: 0 0 auto; }
   .list-header #stage-filter, .list-header #manual-open { order: 6; }
-  .list-header :is(.density-toggle, #sort) { min-height: 36px; padding-block: 6px; font-size: .82rem !important; }
-  .list-header #sort { font-size: 16px !important; transform-origin: right center; }
+  .list-header :is(.density-toggle, #sort, #saved-sort) { min-height: 36px; padding-block: 6px; font-size: .82rem !important; }
+  .list-header :is(#sort, #saved-sort) { font-size: 16px !important; transform-origin: right center; }
   /* 간단히 보기: 한 화면에 더 많은 공고 */
   body.dense-list .job { padding: 12px 16px; gap: 6px; }
   body.dense-list .job .mini { font-size: .76rem; }
@@ -1001,6 +1006,10 @@ body.dense-list .job .status-col { gap: 6px; }
   body.dense-list .job .row-actions { flex-wrap: nowrap; gap: 2px; }
   body.dense-list .job .row-actions :is(button, a) { min-height: 38px; padding: 6px 10px; font-size: .74rem; }
   body.dense-list .job .row-actions .hide-job { padding-inline: 6px; }
+  /* 관심 공고 카드: D-day·마감일을 한 줄로 온전히 보여 주고, 버튼과 폴더 선택은 다음 줄 */
+  body.dense-list .job .status-col:has(.folder-pick) { flex-wrap: wrap; justify-content: flex-start; }
+  body.dense-list .job .status-col:has(.folder-pick) > .row-actions { flex: 1 1 100%; min-width: 0; }
+  body.dense-list .job .row-actions .folder-pick { flex: 0 1 auto; min-width: 0; max-width: 130px; text-overflow: ellipsis; }
   /* 달력: 달 이동 한 줄, 칸 높이 44pt, 일정 목록은 촘촘하게 */
   .calendar-toolbar { gap: 8px; margin-bottom: 12px; }
   #calendar-filters { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); width: 100%; }
@@ -1276,6 +1285,7 @@ button, .job, .category, .my-chip, .calendar-day, .tag { transition: transform .
         <div class="list-options">
           <button type="button" class="outline filters-toggle" id="filters-toggle" aria-controls="filter-sidebar" aria-expanded="false">필터</button>
           <select id="sort" aria-label="공고 정렬"><option value="recent">최근 공고순</option><option value="deadline">마감 임박순</option><option value="match">내 조건 일치순</option></select>
+          <select id="saved-sort" aria-label="관심 공고 정렬" hidden><option value="deadline">마감 임박순</option><option value="saved">최근 저장순</option></select>
           <div id="stage-filter" class="compact-filter"></div>
           <button class="primary" type="button" id="manual-open">지원 직접 등록</button>
         </div>
@@ -2392,7 +2402,7 @@ const views={
   atelier:['국내 스튜디오','국내 스튜디오 채용','작품 중심의 중소 설계 스튜디오(아틀리에)의 인턴·신입 공고'],
   beyond:['기업·디자인','기업·공간디자인 채용','기업의 공간·부동산 직무와 공간·전시 디자인 분야의 인턴·신입 공고'],
   calendar:['채용 달력','채용 달력','공고 마감과 내 면접·과제·지원 준비 일정을 한곳에서'],
-  saved:['관심 공고','관심 공고 · 관심 사무소','저장한 공고와 즐겨찾기한 사무소를 폴더별로 함께 정리해요.'],
+  saved:['관심 공고','관심 공고 · 관심 사무소','담아 둔 공고를 마감이 가까운 순서로 보여 드려요. 지원 기록을 하면 지원 현황으로 옮겨져요.'],
   applications:['지원 현황','내 지원 현황','지원한 공고와 현재 단계를 직접 기록하세요.'],
   directory:['사무소 연락처','사무소 연락처','공개 채용 공고와 별개로 문의하거나 수시 지원할 수 있는 사무소'],
   portfolio:['내 서류함','내 서류함','이력서·자기소개서·포트폴리오를 버전별로 모아 관리해요.'],
@@ -2791,6 +2801,8 @@ const changeType=job=>{
 };
 const normalize=value=>String(value??'').toLowerCase().normalize('NFKC');
 const mentions=(source,value)=>normalize(source).includes(normalize(value));
+// 관심 공고 = 별을 눌렀고 아직 지원 기록이 없는 공고. 지원 기록을 해제하면 원래 폴더로 돌아옴
+const inSaved=record=>Boolean(record?.saved&&!record.stage);
 const isPersonal=()=>['saved','applications'].includes(state.view);
 // 국내 대형사: 대형 설계사무소·건설사 (kind 'large' 또는 이름으로 판별)
 const LARGE_KR=/희림|해안종합|정림건축|삼우종합|간삼|건원|디에이그룹|토문|나우동인|창조종합|범건축|무영|원도시|시아플랜|행림|포스코에이앤씨|삼성물산|현대건설|현대엔지니어링|대우건설|DL이앤씨|GS건설|포스코이앤씨|롯데건설|SK에코플랜트|HDC|한화|호반|대방건설|계룡건설|태영건설|우미건설|중흥|반도건설|코오롱글로벌|두산건설|쌍용건설|KCC건설|금호건설|동부건설|서희건설/;
@@ -2798,7 +2810,7 @@ function isLargeKR(job){return job.country==='KR'&&job.organization!=='design'&&
 function baseJobs(view=state.view){
   if(['saved','applications'].includes(view)){
     const live=new Map(state.jobs.map(job=>[job.id,job]));
-    return [...state.tracking.values()].filter(record=>view==='saved'?record.saved:record.stage)
+    return [...state.tracking.values()].filter(record=>view==='saved'?inSaved(record):record.stage)
       .map(record=>live.get(record.job.id)||record.job);
   }
   if(view==='global') return active().filter(job=>organizationOf(job)==='architecture'&&(job.kind==='global'||(job.country!=='KR'&&!['corporate','design'].includes(job.kind))));
@@ -2867,6 +2879,7 @@ function setView(){
   $('manual-open').hidden=state.view!=='applications';
   $('today-filter').hidden=isPersonal();
   els.sort.hidden=isPersonal();
+  $('saved-sort').hidden=state.view!=='saved';
   $('job-note').hidden=isPersonal();
   for(const [name,filter] of Object.entries(filters)){
     if(!filter.inline) filter.details.open=false;
@@ -3101,9 +3114,10 @@ function card(job){
   save.setAttribute('aria-label',tracked?.saved?'관심 공고에서 삭제':'관심 공고에 저장');
   save.title=tracked?.saved?'관심 공고에서 삭제':'관심 공고에 저장';
   save.setAttribute('aria-pressed',String(Boolean(tracked?.saved)));
-  actions.append(save,button(tracked?.stage?'단계 변경':'지원 기록','outline',()=>openApplication(job)),link(job.url,'공고 원문','source'));
+  if(!tracked?.stage) actions.append(save);
+  actions.append(button(tracked?.stage?'단계 변경':'지원 기록','outline',()=>openApplication(job)),link(job.url,'공고 원문','source'));
   if(state.view==='applications') actions.append(button('일정 추가','outline',()=>openCalendarEvent(null,job,state.today)));
-  if(state.view==='saved'&&tracked?.saved){
+  if(state.view==='saved'&&inSaved(tracked)){
     actions.append(folderPicker(job));
     node.draggable=true;
     node.addEventListener('dragstart',event=>{event.dataTransfer.setData('text/job-id',job.id);event.dataTransfer.effectAllowed='move';node.classList.add('dragging');});
@@ -3234,6 +3248,28 @@ if(!folderStore.assign||typeof folderStore.assign!=='object') folderStore.assign
 let savedFolderView=readLocal('saved-folder-view','all');
 const saveFolders=()=>writeLocal('saved-folders',folderStore);
 const folderOf=jobId=>{const id=folderStore.assign[jobId]||'';return folderStore.folders.some(folder=>folder.id===id)?id:'';};
+/* 관심 공고 정렬: 마감 임박순(기본)은 7일 안 → 그 이후 → 마감일 미표기 → 마감된 공고 순서로 묶음 */
+$('saved-sort').value=readLocal('saved-sort','deadline')==='saved'?'saved':'deadline';
+$('saved-sort').addEventListener('change',()=>{writeLocal('saved-sort',$('saved-sort').value);state.limit=30;render();});
+const savedByDeadline=()=>state.view==='saved'&&$('saved-sort').value==='deadline';
+const savedGroups=['7일 안에 마감','7일 이후 마감','마감일 미표기','마감된 공고'];
+const dueKey=job=>job.endTime?new Date(Date.parse(job.endTime)+9*3600000).toISOString():job.deadline?job.deadline+'T23:59':'';
+const savedGroup=job=>!isOpen(job)?3:!dueKey(job)?2:dayDiff(dueKey(job).slice(0,10),state.today)<=7?0:1;
+function savedCards(jobs,all){
+  const nodes=[];
+  let group=-1;
+  for(const job of jobs){
+    const next=savedGroup(job);
+    if(next!==group){
+      group=next;
+      const head=element('h3','','saved-group');
+      head.append(element('span',savedGroups[group]),element('span',String(all.filter(item=>savedGroup(item)===group).length),'category-count'));
+      nodes.push(head);
+    }
+    nodes.push(card(job));
+  }
+  return nodes;
+}
 function setSavedFolderView(view){savedFolderView=view;writeLocal('saved-folder-view',view);state.limit=30;render();}
 /* 브라우저 기본 prompt/confirm 대신 쓰는 입력·확인 창 (앱 안 브라우저나 일부 환경은 prompt 를 막음) */
 function askText({title,desc='',value='',placeholder='',ok='확인',input=true,danger=false}){
@@ -3604,7 +3640,9 @@ function render(){
       renderSavedFolders(filtered);
       if(savedFolderView!=='all') filtered=filtered.filter(job=>folderOf(job.id)===(savedFolderView==='none'?'':savedFolderView));
     }
-    filtered.sort((a,b)=>state.tracking.get(b.id).updated.localeCompare(state.tracking.get(a.id).updated));
+    const latest=(a,b)=>state.tracking.get(b.id).updated.localeCompare(state.tracking.get(a.id).updated);
+    filtered.sort(savedByDeadline()?(a,b)=>savedGroup(a)-savedGroup(b)||
+      (savedGroup(a)===3?dueKey(b).localeCompare(dueKey(a)):dueKey(a).localeCompare(dueKey(b)))||latest(a,b):latest);
   }else{
     const terms=normalize(els.search.value).trim().split(/\s+/).filter(Boolean);
     const {region,country,type,office,organization,work,track,deadline,companyType,award,language}=Object.fromEntries(
@@ -3670,20 +3708,30 @@ function render(){
   renderPipeline();
   const empties={
     company:'선택한 조건에 해당하는 접수 중 공고가 없습니다.',
-    saved:'관심 있는 공고의 별을 눌러 이곳에 저장할 수 있어요.',
+    saved:'관심 있는 공고의 별을 눌러 이곳에 담아 두세요. 지원 기록을 하면 지원 현황으로 옮겨져요.',
     applications:'공고에서 지원 기록을 작성하면 여기에 표시됩니다.',
     remote:'확인된 원격 공고가 없습니다. 근무 형태 또는 지역 필터를 바꿔보세요.',
     corporate:'확인된 국내 대기업 공고가 없습니다. 채용 유형 또는 검색 조건을 바꿔보세요.',
     programs:'지금 이 사업들과 연결해 모집 중인 공고는 없어요. 위에서 ‘소식 알림 받기’를 켜 두면 새 공고가 목록에 들어올 때 알려 드려요.'
   };
   const emptyText=isPersonal()&&!state.trackingReady?(state.trackError||'저장된 기록을 불러오는 중…'):(empties[state.view]||'선택한 조건에 해당하는 공고가 없습니다.');
-  els.jobs.replaceChildren(...(filtered.length?filtered.slice(0,state.limit).map(card):[element('p',emptyText,'empty')]));
+  els.jobs.replaceChildren(...(filtered.length?(savedByDeadline()?savedCards(filtered.slice(0,state.limit),filtered):filtered.slice(0,state.limit).map(card)):[element('p',emptyText,'empty')]));
   renderSavedOffices();
   $('more').hidden=filtered.length<=state.limit;
 }
 function notice(message=''){
   $('tracking-notice').textContent=message;
   $('tracking-notice').hidden=!message;
+}
+let toastTimer=0;
+function toast(message,label,action){
+  document.querySelector('.site-toast')?.remove();
+  clearTimeout(toastTimer);
+  const node=element('div','','site-toast');
+  node.setAttribute('role','status');
+  node.append(element('span',message),button(label,'quiet',()=>{node.remove();action();}));
+  document.body.append(node);
+  toastTimer=setTimeout(()=>node.remove(),6000);
 }
 async function saveChange(details){
   ++state.revision;
@@ -3738,9 +3786,12 @@ async function submitApplication(remove=false){
   $('clear-application').disabled=true;
   $('application-status').textContent='저장 중…';
   try{
+    const wasSaved=inSaved(state.tracking.get(applicationJob?.id));
     const record=await saveChange(details);
     rememberSentDocs(record?.job?.id,remove);
     applicationDialog.close();
+    if(wasSaved&&record.stage) toast('관심 공고에서 지원 현황으로 옮겼어요.','지원 현황 보기',()=>goView('applications'));
+    else if(remove&&inSaved(record)) toast('지원 기록을 해제해 관심 공고로 돌아갔어요.','관심 공고 보기',()=>goView('saved'));
   }catch(error){
     $('application-status').textContent=error.message||'지원 기록을 저장하지 못했습니다.';
   }finally{
